@@ -22,7 +22,7 @@ client = Adaption()
 run = client.autoscientist.create(
     dataset_id="dataset_abc123",
     model="Qwen/Qwen3.5-4B",
-    warm_start={"hf_repo": "acme/qwen3.5-4b-legal"},
+    warm_start={"hf_repo": "empero-ai/Qwen3.8-4B-Distill"},
 )
 print(run.id, run.warm_start.kind, run.warm_start.revision)
 # 9c1e… full 3f2a9c…
