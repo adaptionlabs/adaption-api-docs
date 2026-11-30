@@ -212,6 +212,7 @@ export default defineConfig({
             "tools/claude-plugin",
             "tools/codex-plugin",
             "tools/hermes-plugin",
+            "tools/kilo-code",
             "tools/opencode",
             "oauth",
           ],
