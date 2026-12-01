@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "ai.adaptionlabs/adaption",
+  "title": "Adaption",
+  "description": "Work with Adaption datasets, synthetic data generation, and AutoScientist training runs.",
+  "version": "1.0.0",
+  "websiteUrl": "https://docs.adaptionlabs.ai/tools/mcp",
+  "repository": {
+    "url": "https://github.com/adaptionlabs/adaption-api-docs",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.prod.adaptionlabs.ai/api/v1/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Optional. Bearer <API key>, for clients that cannot sign in with OAuth.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
