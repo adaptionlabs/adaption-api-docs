@@ -5,7 +5,7 @@ description: Start an AutoScientist run from your own Hugging Face model or LoRA
 
 By default, AutoScientist trains the stock base model you pick. With `warm_start`, it trains from a checkpoint you have already fine-tuned instead, and each iteration builds on what that checkpoint already knows.
 
-Both instruction (SFT) and alignment (SFT → DPO) runs support it, with either kind of checkpoint:
+Both instruction (SFT) and alignment runs support it, with either kind of checkpoint:
 
 - **Full weights:** a complete model saved in `.safetensors`.
 - **LoRA adapter:** `adapter_config.json` plus `adapter_model.safetensors`.
