@@ -56,7 +56,7 @@ To invent a dataset, provide **at least one** of the following parameters:
 
 | Parameter         | Required | Notes                                                                                                                                                    |
 | ----------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rows`            | Yes      | Number of rows to generate. Capped per launch by your plan. See [Generation limits](#generation-limits).                                                 |
+| `rows`            | Yes      | Number of rows to generate. Capped per request by your plan. See [Generation limits](#generation-limits).                                                |
 | `name`            | No       | Display name for the invented dataset.                                                                                                                   |
 | `training_type`   | No       | `instruction_dataset` (default) or `preference_pairs`. See [Choose the output format](#choose-the-output-format).                                        |
 | `translate`       | No       | Translates a sample of the generated rows into other languages. See [Expand across languages and locales](#expand-across-languages-and-locales).         |
@@ -98,13 +98,13 @@ Your organization's plan sets the largest `rows` value a single request can ask 
 | Builder    | 50,000                     |
 | Enterprise | 500,000                    |
 
-Legacy Pro and Plus subscriptions have the Builder limit. An organization without a subscription has the Free limit.
+Legacy Pro and Plus subscriptions have the Builder limit. An organization without a subscription has the Free limit. The same limit applies when you invent a dataset in the app. It is separate from the per-launch limit for adapting an existing dataset.
 
-- **The limit applies to `rows` alone.** Rows added by [`translate` and `localize`](#expand-across-languages-and-locales) do not count toward it, although they are billed. On the Free plan, `rows=5000` with `translate={"languages": ["es", "fr"], "sample_rate": 0.5}` is accepted and delivers about 10,000 rows.
-- **`rows` is a target.** The finished dataset can hold slightly more or fewer rows; read `row_count` from `datasets.get` for the exact number.
+- **The limit applies to `rows` alone.** Rows added by [`translate` and `localize`](#expand-across-languages-and-locales) do not count toward it, although they are billed. On the Free plan, `rows=5000` with `translate={"languages": ["es", "fr"], "sample_rate": 0.5}` is within the limit and bills for up to 10,000 rows.
+- **`rows` is a maximum.** Surplus rows are trimmed, so the finished dataset can have fewer rows than requested but not more. Read `row_count` from `datasets.get` for the exact number.
 - **Estimates do not check the limit.** `estimate=True` prices any row count. The limit is checked when you launch.
 
-A request above the limit is rejected with a `400` response, and nothing is charged:
+A request above the limit is rejected with a `400` response. Nothing is created or charged:
 
 ```json
 {
@@ -129,7 +129,7 @@ except adaption.BadRequestError as error:
     print(error.body)
 ```
 
-To generate more rows, [upgrade your plan](https://adaptionlabs.ai/pricing) or split the work across several requests.
+To generate more rows, [upgrade your plan](https://adaptionlabs.ai/pricing), or split the work across several requests and merge the results with [`datasets.combine`](/adaptive-data/combine-datasets).
 
 ## Choose domains and subdomains
 
@@ -341,7 +341,7 @@ client.datasets.download(dataset_id, file_format="parquet").write_to_file(
 )
 
 with tarfile.open("clinical-qa.tar.gz") as archive:
-    archive.extractall("clinical-qa/")
+    archive.extractall("clinical-qa/", filter="data")
 ```
 
 Rows are available once the status is `succeeded`. Before that, and for a dataset whose generation `failed`, `download` returns `422`. Unlike an adapted dataset, a failed generation has no partial rows to download. See [`datasets.download`](/api/python/resources/datasets/methods/download) for streaming large files.
@@ -355,20 +355,17 @@ The columns depend on `training_type`:
 | `instruction_dataset` | `enhanced_prompt`, `enhanced_completion` |
 | `preference_pairs`    | `enhanced_prompt`, `chosen`, `rejected`  |
 
-Invented rows have no source data, so there are no `original_prompt` or `original_completion` columns. Two kinds of column can be added:
-
-- `target_language` and `target_language_code` when the request used `translate` or `localize`. Rows generated in the original language carry `original` in both.
-- `checklist_total_score`, `checklist_max_score`, `checklist_markdown`, and `checklist_reasoning` when checklist verification is available on your plan.
+Invented rows have no source data, so there are no `original_prompt` or `original_completion` columns. When the request used `translate` or `localize`, each row also has `target_language` and `target_language_code`. Rows in the original language carry `original` in both.
 
 ### Export to Hugging Face, Kaggle, or Google Sheets
 
-You can also publish an invented dataset from the [Adaption app](https://adaptionlabs.ai/app). Open the dataset once its status is `succeeded` and choose a destination. These exports are not available through the API or SDK.
+You can also publish an invented dataset from the [Adaption app](https://adaptionlabs.ai/app). Open the dataset once its status is `succeeded`, go to the **Share** tab, and choose a destination. The API and SDK do not include these exports.
 
 | Destination   | Before you export                                                                                                                 | What is created                                                                           |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Hugging Face  | Save a Hugging Face access token with **write** access in [API keys settings](https://adaptionlabs.ai/app/settings?tab=api_keys). | A dataset repository under your Hugging Face account, with JSON Lines files and a README. |
-| Kaggle        | Save your Kaggle API credentials in [API keys settings](https://adaptionlabs.ai/app/settings?tab=api_keys).                       | A Kaggle dataset with a JSON Lines file and a README.                                     |
-| Google Sheets | Connect your Google account in [settings](https://adaptionlabs.ai/app/settings).                                                  | A new spreadsheet in your Google Drive.                                                   |
+| Kaggle        | Connect your Kaggle account in [API keys settings](https://adaptionlabs.ai/app/settings?tab=api_keys).                            | A Kaggle dataset with a JSON Lines file and a README.                                     |
+| Google Sheets | Connect your Google account in [API keys settings](https://adaptionlabs.ai/app/settings?tab=api_keys).                            | A spreadsheet in a new folder in your Google Drive.                                       |
 
 Exports are public by default: visible to everyone on Hugging Face or Kaggle, and viewable by anyone with the link in Google Sheets. Private exports require a Builder or Enterprise plan.
 
