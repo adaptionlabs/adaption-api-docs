@@ -45,6 +45,14 @@ This distinction is independent of how you bring data into Adaption. **Structure
 
 Call `datasets.adapt(..., estimate=True)` to validate the request and read **estimated credits** and duration **without** starting a full run—so you can budget jobs and gate CI. Actual usage can still vary with data volume and options.
 
+## How many rows can I invent in one request?
+
+It depends on your plan: up to 5,000 rows on Free, 50,000 on Builder, and 500,000 on Enterprise. Rows added by translation or localization do not count toward the limit. See [Generation limits](/adaptive-data/invent-a-dataset#generation-limits).
+
+## Which formats can I export a dataset in?
+
+[`datasets.download`](/api/python/resources/datasets/methods/download) returns CSV (the default), JSON, JSON Lines, or Parquet. Parquet arrives as a `.tar.gz` archive of Parquet files. From the app, you can also export a finished dataset to Hugging Face, Kaggle, or Google Sheets. See [Download the adapted dataset](/adaptive-data-quickstart#download-the-adapted-dataset) and [Export to Hugging Face, Kaggle, or Google Sheets](/adaptive-data/invent-a-dataset#export-to-hugging-face-kaggle-or-google-sheets).
+
 ## Do unused credits expire?
 
 Unused credits stay on the organization balance. Each month, new credits are added on top of what is already there. Nothing expires or zeroes the balance at the end of a period.
