@@ -24,7 +24,7 @@ print(run.id, run.status)  # pending
 | `target_win_rate`           | No       | Greater than 0.5 and at most 1. Stops the loop early once reached.                                                                                                                    |
 | `model`                     | No       | An ID returned by [`client.autoscientist.list_models()`](/api/python/resources/autoscientist/methods/list_models). If omitted, AutoScientist selects a model for the dataset.      |
 | `training_method`           | No       | `instruction` for SFT or `alignment` for preference training. Pass `alignment` explicitly for a preference-pair dataset.                                                           |
-| `alignment_dpo_fraction`    | No       | Alignment runs only. Share (0 to 1) of the preference pairs that train the DPO stage; the rest train an SFT stage first. Defaults to `1`, DPO only. See [Split SFT and DPO](#split-sft-and-dpo). |
+| `alignment_dpo_fraction`    | No       | Alignment runs only. Share (0 to 1) of the preference pairs that train the DPO stage; any remainder trains an SFT stage. `1` (default) trains DPO only, `0` SFT only. See [Split SFT and DPO](#split-sft-and-dpo). |
 | `hyperparams`               | No       | Overrides to the [platform recipe](/autoscientist/recommended-hyperparameters); unset keys retain platform defaults.                                                               |
 | `augmentation_domain_rows`  | No       | [Domain-targeted rows](/autoscientist/data-augmentation) added before training.                                                                                                    |
 | `augmentation_general_rows` | No       | General-purpose rows added before training.                                                                                                                                        |
@@ -60,7 +60,7 @@ run = client.autoscientist.create(
 )
 ```
 
-An alignment run requires at least **12,000 effective preference pairs**, including requested augmentation. An instruction run requires at least 1,000 effective rows. Selecting `alignment` does not convert another dataset type: the API resolves the run to `instruction` unless the dataset was prepared as `preference_pairs`. Read `run.training_method` to confirm the resolved objective.
+Every alignment run, including an SFT-only one, requires at least **12,000 effective preference pairs** in the dataset, including requested augmentation. An instruction run requires at least 1,000 effective rows. Selecting `alignment` does not convert another dataset type: the API resolves the run to `instruction` unless the dataset was prepared as `preference_pairs`. Read `run.training_method` to confirm the resolved objective.
 
 ### Split SFT and DPO
 
@@ -83,7 +83,7 @@ run = client.autoscientist.create(
 print(run.alignment_dpo_fraction)  # 0.3
 ```
 
-Each stage that runs needs at least 1,000 rows of its own. A share that leaves a stage fewer is rejected with `400`; raise that stage's share, set it to `0` or `1` to skip the stage, or add rows. The response's `alignment_dpo_fraction` reports the resolved share, and is `null` for instruction runs.
+On top of the 12,000-pair dataset minimum, each stage that runs needs at least 1,000 rows of its own after the split. A share that leaves a stage fewer is rejected with `400`; raise that stage's share, set it to `0` or `1` to skip the stage, or add rows. The response's `alignment_dpo_fraction` reports the resolved share, and is `null` for instruction runs.
 
 A two-stage run is still one run. The public run ID and resolved `training_method="alignment"` remain stable across both stages, and the run reports the SFT stage until the DPO stage begins. During the handoff, the run stays `running`, metrics can be temporarily unavailable, and `download_available` is false. A cancellation request during this brief handoff can return `409`; retry after an iteration becomes active.
 
