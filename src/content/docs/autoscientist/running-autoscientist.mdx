@@ -64,7 +64,7 @@ Every alignment run, including an SFT-only one, requires at least **12,000 effec
 
 ### Split SFT and DPO
 
-By default, an alignment run trains DPO only, starting from the base model. Set `alignment_dpo_fraction` to also train a supervised stage on the chosen responses first:
+By default, an alignment run trains DPO only, starting from the base model. Set `alignment_dpo_fraction` to move some or all of the pairs to a supervised stage on the chosen responses:
 
 | `alignment_dpo_fraction` | Stages                                              |
 | ------------------------ | --------------------------------------------------- |
