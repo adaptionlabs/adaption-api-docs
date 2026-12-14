@@ -33,7 +33,7 @@ The app's results page also shows the trained model ID, **Weights export**, and 
 
 ### DPO stage transitions
 
-A run returned with `training_method="alignment"` includes an SFT stage followed by DPO under the same public ID. During the handoff between stages, `status` remains `running`, `best_win_rate` and other best-result fields can be null, and `download_available` is false. Continue polling; once DPO starts, the public status, iterations, metrics, and artifact availability describe that stage.
+An alignment run with `alignment_dpo_fraction` between `0` and `1` trains an SFT stage followed by DPO under the same public ID. A DPO-only run (the default) or an SFT-only run has no handoff. During the handoff between stages, `status` remains `running`, `best_win_rate` and other best-result fields can be null, and `download_available` is false. Continue polling; once DPO starts, the public status, iterations, metrics, and artifact availability describe that stage.
 
 ## Training win rate
 
@@ -57,7 +57,7 @@ Read these curves together. A smooth loss curve is not enough if win rate is fla
 
 - **Flat or negative win rate:** use a model with enough capacity, consider more epochs, and evaluate whether [augmentation](/autoscientist/data-augmentation) should bring the domain dataset toward 20,000 rows.
 - **No downloadable checkpoint:** confirm the run succeeded and `download_available` is true before following [Download the model](/autoscientist/download-the-model) or calling the [`download` method](/api/python/resources/autoscientist/methods/download).
-- **DPO metrics temporarily missing:** if the run is still `running`, it can be moving from SFT to DPO. Continue polling the same run ID.
+- **DPO metrics temporarily missing:** if a two-stage run is still `running`, it can be moving from SFT to DPO. Continue polling the same run ID.
 - **Unclear run state:** retrieve the run and inspect `status`; `pending` is queued, `running` is active, and `failed` includes the reason in `error`.
 - **Run with `warm_start` failed before training:** read `error`. It names the problem with the checkpoint. See [what your checkpoint needs](/autoscientist/train-from-your-checkpoint#what-your-checkpoint-needs).
 - **Need original rather than adapted rows:** create a [raw dataset](/autoscientist/run-on-non-adapted-data) or select original columns when configuring the run.
