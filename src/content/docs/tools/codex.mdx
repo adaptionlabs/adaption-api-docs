@@ -1,0 +1,122 @@
+---
+title: Codex
+description: Configure Adaption as a model provider in the Codex CLI and code with Adaption models and inference stacks.
+---
+
+import { Callout } from "@stainless-api/docs/components";
+
+The [Codex CLI](https://developers.openai.com/codex/cli) can use Adaption's hosted models through a custom model provider. Adaption serves the OpenAI Responses API, which is the protocol Codex speaks, so no plugin or proxy is needed. You bring an [Adaption API key](/introduction/create-api-keys) and a model ID from [Models](/inference-stacks/models).
+
+This page sets Adaption as the model Codex runs on. To give Codex tools for datasets and AutoScientist while it keeps its default model, install the [ChatGPT and Codex plugin](/tools/codex-plugin) instead. You can use both.
+
+This guide was tested with Codex CLI 0.172.
+
+## Create and export an API key
+
+1. [Sign in](https://adaptionlabs.ai/app/auth) to Adaption.
+2. Open [**Settings**](https://adaptionlabs.ai/app/settings), then [**API keys**](https://adaptionlabs.ai/app/settings?tab=api_keys).
+3. Create a key and copy it. You will not be able to view the key again.
+4. Export it as `ADAPTION_API_KEY` in the shell that starts Codex:
+
+   ```bash
+   export ADAPTION_API_KEY="pt_live_..."
+   ```
+
+API keys are bound to an organization, so no `X-Organization-Id` header is needed.
+
+## Add the provider
+
+Codex reads named profiles from `~/.codex/<name>.config.toml`. A profile keeps Adaption separate from your default Codex setup. Create `~/.codex/adaption.config.toml`:
+
+```toml title="~/.codex/adaption.config.toml"
+model_provider = "adaption"
+model = "glm-5.2"
+web_search = "disabled"
+
+[model_providers.adaption]
+name = "Adaption"
+base_url = "https://api.prod.adaptionlabs.ai/api/v1"
+env_key = "ADAPTION_API_KEY"
+wire_api = "responses"
+```
+
+- `base_url` points Codex at the Adaption API. Codex appends `/responses`.
+- `env_key` tells Codex to send `ADAPTION_API_KEY` as `Authorization: Bearer ...`.
+- `wire_api = "responses"` selects the Responses API.
+- `web_search = "disabled"` is required. Codex's built-in web search tool is an OpenAI-hosted tool that Adaption rejects, and every request fails with `invalid_request_error` while it is on.
+
+Start Codex with the profile:
+
+```sh
+codex -p adaption
+```
+
+Or send a one-off prompt to check the connection:
+
+```sh
+codex exec -p adaption "Explain this repository to me."
+```
+
+To make Adaption the default for every session, put the same settings in `~/.codex/config.toml` instead and run `codex` without `-p`. The top-level `web_search = "disabled"` then also applies to other providers.
+
+## Select a model
+
+Pass any model ID from [Models](/inference-stacks/models) with `-m`, or change `model` in the profile:
+
+```sh
+codex -p adaption -m qwen3.8-27b
+```
+
+Model availability can vary by API key. To list the hosted models your key can use:
+
+```sh
+curl -s "https://api.prod.adaptionlabs.ai/api/v1/models?type=hosted" \
+  -H "Authorization: Bearer $ADAPTION_API_KEY"
+```
+
+Codex prints `Model metadata for <model> not found. Defaulting to fallback metadata` because it has no built-in entry for Adaption models. The warning is expected. Codex still runs its tools; it only falls back to a generic context window. To use the model's real context length, set `model_context_window` in the profile, for example `model_context_window = 786432` for `glm-5.2`.
+
+## Use an inference stack
+
+An inference stack is a saved configuration of a model, tools, datasets, and memory. Call it with its model ID, `stack/<slug>`, which Adaption shows on the stack's page and returns as `model_id` when you list stacks:
+
+```sh
+codex -p adaption -m stack/support-assistant
+```
+
+See [Key concepts](/inference-stacks/key-concepts) for how a stack's model, tools, datasets, and memory apply to each request.
+
+## Optional: connect the MCP server
+
+The model provider and the [Adaption MCP server](/tools/mcp) are separate. To let Codex call Adaption's dataset and AutoScientist tools, add the hosted server:
+
+```sh
+codex mcp add adaption --url https://api.prod.adaptionlabs.ai/api/v1/mcp
+```
+
+Codex opens the Adaption sign-in page in your browser. Choose the organization and select **Authorize**. To reuse your API key instead of signing in, for example on a machine without a browser, add `--bearer-token-env-var ADAPTION_API_KEY` to the command.
+
+Run `codex mcp list` to confirm that `adaption` is enabled, then ask:
+
+> List my Adaption datasets.
+
+<Callout variant="note">
+  The [ChatGPT and Codex plugin](/tools/codex-plugin) adds the same MCP server
+  plus workflow skills. If you install it, skip `codex mcp add`.
+</Callout>
+
+## Troubleshooting
+
+Codex retries a failed request several times (`Reconnecting... 1/5`) before it prints the error, so a misconfiguration can look like a hang at first.
+
+- **`tools must contain unique MCP server labels ... file_search and web_search must use their documented fields`.** Codex is sending its built-in web search tool. Set `web_search = "disabled"` in the profile or `config.toml`.
+- **`Missing environment variable: ADAPTION_API_KEY`.** The key is not set in the shell that started Codex. Export it and start Codex again.
+- **`401 Unauthorized: Invalid or revoked API key`.** The key was revoked or mistyped. Create a new key.
+- **`404 Not Found: Model not found`.** The model ID is not one your key can use. Check the ID against the `/models` listing above; stacks use `stack/<slug>`.
+- **A request returns `502` or `503`.** The model provider could not complete the request. Wait and retry; if it persists, check the model's status in the Adaption app.
+
+## Next steps
+
+- [Models](/inference-stacks/models): full list of hosted models, context lengths, and modalities.
+- [ChatGPT and Codex plugin](/tools/codex-plugin): MCP tools and skills for dataset and training workflows.
+- [MCP](/tools/mcp): complete tool catalog and authentication options.
