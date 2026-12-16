@@ -85,6 +85,16 @@
       "source": "/tutorials/autoscientist-app-walkthrough{/}?",
       "destination": "/runbooks/autoscientist-app-walkthrough/",
       "permanent": true
+    },
+    {
+      "source": "/tools/codex-plugin{/}?",
+      "destination": "/tools/codex/",
+      "permanent": true
+    },
+    {
+      "source": "/tools/pi-plugin{/}?",
+      "destination": "/tools/pi/",
+      "permanent": true
     }
   ],
   "headers": [
