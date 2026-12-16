@@ -1,0 +1,247 @@
+---
+title: OpenClaw
+description: Configure Adaption as a custom model provider in OpenClaw and connect the Adaption MCP server with an API key.
+---
+
+import { Callout } from "@stainless-api/docs/components";
+
+[OpenClaw](https://openclaw.ai) can use Adaption's hosted models through a custom provider. Adaption serves the OpenAI Chat Completions API, so OpenClaw connects with configuration alone, and its own tools (read, write, exec) run on Adaption models. You bring an [Adaption API key](/introduction/create-api-keys) and add two blocks to your OpenClaw config: the model provider and the [Adaption MCP server](/tools/mcp).
+
+This guide was tested with OpenClaw 2026.11.6.
+
+## Create and export an API key
+
+1. [Sign in](https://adaptionlabs.ai/app/auth) to Adaption.
+2. Open [**Settings**](https://adaptionlabs.ai/app/settings), then [**API keys**](https://adaptionlabs.ai/app/settings?tab=api_keys).
+3. Create a key and copy it. You will not be able to view the key again.
+4. Export it as `ADAPTION_API_KEY` in the environment that runs OpenClaw (your shell, or the Gateway service):
+
+   ```bash
+   export ADAPTION_API_KEY="pt_live_..."
+   ```
+
+The config below reads the key with `${ADAPTION_API_KEY}`, so it never appears in the file. API keys are bound to an organization, so no `X-Organization-Id` header is needed.
+
+## Add the provider
+
+OpenClaw reads its config from `~/.openclaw/openclaw.json` (JSON5). Add an `adaption` entry under `models.providers`:
+
+```json5 title="~/.openclaw/openclaw.json"
+{
+  models: {
+    providers: {
+      adaption: {
+        baseUrl: "https://api.prod.adaptionlabs.ai/api/v1",
+        apiKey: "${ADAPTION_API_KEY}",
+        api: "openai-completions",
+        models: [
+          {
+            id: "gemma-4-31b-it",
+            name: "Gemma 4 31B",
+            input: ["text", "image"],
+            contextWindow: 256000,
+            maxTokens: 32768,
+            cost: { input: 0.09, output: 0.34, cacheRead: 0.05, cacheWrite: 0 },
+            compat: { supportsUsageInStreaming: true },
+          },
+          {
+            id: "glm-5.2",
+            name: "GLM 5.2",
+            reasoning: true,
+            input: ["text"],
+            contextWindow: 786432,
+            maxTokens: 32768,
+            cost: { input: 1.4, output: 4.4, cacheRead: 0.26, cacheWrite: 0 },
+            compat: {
+              supportsUsageInStreaming: true,
+              requiresReasoningContentOnAssistantMessages: true,
+            },
+          },
+          {
+            id: "qwen3.5-397b",
+            name: "Qwen 3.5 397B",
+            input: ["text", "image"],
+            contextWindow: 131072,
+            maxTokens: 32768,
+            cost: { input: 0.55, output: 3.5, cacheRead: 0.23, cacheWrite: 0 },
+            compat: { supportsUsageInStreaming: true },
+          },
+          {
+            id: "gemma-4-26b-a4b-it",
+            name: "Gemma 4 26B A4B",
+            input: ["text", "image"],
+            contextWindow: 256000,
+            maxTokens: 32768,
+            cost: {
+              input: 0.077,
+              output: 0.26,
+              cacheRead: 0.043,
+              cacheWrite: 0,
+            },
+            compat: { supportsUsageInStreaming: true },
+          },
+          {
+            id: "qwen3.8-27b",
+            name: "Qwen 3.8 27B",
+            reasoning: true,
+            input: ["text", "image"],
+            contextWindow: 262144,
+            maxTokens: 32768,
+            cost: {
+              input: 0.039,
+              output: 1.25,
+              cacheRead: 0.0039,
+              cacheWrite: 0,
+            },
+            compat: {
+              supportsUsageInStreaming: true,
+              supportedReasoningEfforts: ["low", "medium", "xhigh"],
+            },
+          },
+          {
+            id: "deepseek-v4.1-flash-1017",
+            name: "DeepSeek V4.1 Flash 1017",
+            reasoning: true,
+            input: ["text", "image"],
+            contextWindow: 1048576,
+            maxTokens: 32768,
+            cost: { input: 0.3, output: 1.2, cacheRead: 0.006, cacheWrite: 0 },
+            compat: {
+              supportsUsageInStreaming: true,
+              requiresReasoningContentOnAssistantMessages: true,
+              supportedReasoningEfforts: ["low", "high", "max"],
+            },
+          },
+          {
+            id: "glm-5.3-flash",
+            name: "GLM 5.3 Flash",
+            reasoning: true,
+            input: ["text", "image"],
+            contextWindow: 1048576,
+            maxTokens: 32768,
+            cost: { input: 0.15, output: 0.5, cacheRead: 0.03, cacheWrite: 0 },
+            compat: {
+              supportsUsageInStreaming: true,
+              requiresReasoningContentOnAssistantMessages: true,
+            },
+          },
+          {
+            id: "nemotron-SEA-LION-v4.8-120b-a12b",
+            name: "Nemotron SEA-LION v4.8 120B A12B",
+            input: ["text"],
+            contextWindow: 262144,
+            maxTokens: 32768,
+            cost: {
+              input: 0.08,
+              output: 0.45,
+              cacheRead: 0.016,
+              cacheWrite: 0,
+            },
+            compat: { supportsUsageInStreaming: true },
+          },
+          {
+            id: "qwen-SEA-LION-v5-397b-a17b-plus",
+            name: "Qwen SEA-LION v5 397B A17B Plus",
+            input: ["text", "image"],
+            contextWindow: 262144,
+            maxTokens: 32768,
+            cost: { input: 0.55, output: 3.5, cacheRead: 0.23, cacheWrite: 0 },
+            compat: { supportsUsageInStreaming: true },
+          },
+        ],
+      },
+    },
+  },
+  agents: {
+    defaults: {
+      model: { primary: "adaption/glm-5.3-flash" },
+    },
+  },
+}
+```
+
+The `models` list holds every hosted model. Remove the ones you don't need; see [Models](/inference-stacks/models) for the current list.
+
+- `api: "openai-completions"` sends requests to `/chat/completions`.
+- `contextWindow` is the model's context length on Adaption. `input` lists `image` only for models that accept image inputs.
+- `cost` is in Adaption credits per 1 million tokens, from [Pricing](/inference-stacks/models#pricing). OpenClaw uses it to report the cost of each turn. Adaption does not charge for cache writes, so `cacheWrite` is `0`.
+- `agents.defaults.model.primary` sets the default model. Leave it out to keep your current default.
+
+The `compat` flags tell OpenClaw what the endpoint supports:
+
+| Flag                                          | Set on                                                 | Why                                                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `supportsUsageInStreaming`                    | Every model                                            | Adaption returns token usage in streamed responses. Without it, OpenClaw cannot report usage or cost.               |
+| `requiresReasoningContentOnAssistantMessages` | `glm-5.2`, `glm-5.3-flash`, `deepseek-v4.1-flash-1017` | Keeps each assistant message's reasoning when OpenClaw replays the conversation, as these reasoning models expect.  |
+| `supportedReasoningEfforts`                   | `qwen3.8-27b`, `deepseek-v4.1-flash-1017`              | These models reject some reasoning effort values. OpenClaw maps each thinking level to the closest supported value. |
+
+<Callout variant="note">
+  Don't add a `name` key to the provider block. OpenClaw 2026.11.6 rejects it.
+  `name` is only valid on model entries.
+</Callout>
+
+Run `openclaw config validate` after editing, then list the models OpenClaw now knows about:
+
+```sh
+openclaw models list --provider adaption
+```
+
+Every entry uses the form `adaption/<model-id>`.
+
+## Connect the MCP server
+
+The [Adaption MCP server](/tools/mcp) gives OpenClaw's agent tools for datasets, AutoScientist runs, and inference stacks. It is separate from the model provider, so you can add either one on its own. Add it under `mcp.servers` with the same API key:
+
+```json5 title="~/.openclaw/openclaw.json"
+{
+  mcp: {
+    servers: {
+      adaption: {
+        url: "https://api.prod.adaptionlabs.ai/api/v1/mcp",
+        transport: "streamable-http",
+        headers: {
+          Authorization: "Bearer ${ADAPTION_API_KEY}",
+        },
+      },
+    },
+  },
+}
+```
+
+API keys created in **Settings → API keys** have full access, including the MCP server. A key created with an explicit scope list needs `adaption-mcp:read` and `adaption-mcp:write`. See [Authentication and permissions](/tools/mcp#authentication-and-permissions).
+
+## Check that it works
+
+Check the MCP connection. `--probe` opens a live connection and lists the tools the server advertises:
+
+```sh
+openclaw mcp doctor adaption --probe
+```
+
+The output ends with `- adaption: ok`.
+
+Then run one agent turn on an Adaption model:
+
+```sh
+openclaw agent exec --model adaption/glm-5.3-flash "List the files in this directory and summarize what this project does."
+```
+
+Ask the agent "List my Adaption inference stacks" to check that it can call MCP tools as well.
+
+## Inference stacks
+
+The provider above calls hosted models. Inference stacks are only served by the Responses API, so calling a stack's model ID through this `openai-completions` provider fails. The agent can still manage your stacks through the MCP server.
+
+## Troubleshooting
+
+- **`LLM request rejected: The model provider rejected the request`.** The model rejected a request field. Most often this is a reasoning effort value. Keep the `supportedReasoningEfforts` lists from the example, or set `compat.supportsReasoningEffort: false` on the model to stop sending reasoning effort.
+- **Requests fail with `401`.** `ADAPTION_API_KEY` is not set in the environment of the process that runs OpenClaw, or the key was revoked. If you use the Gateway service, set the variable for the service, not only your shell.
+- **`openclaw mcp doctor` reports `authentication refused (401)`.** Same as above, or the key's scope list lacks `adaption-mcp:read` or `adaption-mcp:write`.
+- **Usage or cost shows as unavailable.** The model entry is missing `compat.supportsUsageInStreaming: true`.
+- **A request returns `502` or `503`.** The model provider could not complete the request. Wait and retry; if it persists, check the model's status in the Adaption app.
+
+## Next steps
+
+- [Models](/inference-stacks/models): full list of hosted models, prices, context lengths, and modalities.
+- [MCP](/tools/mcp): the complete MCP tool catalog.
+- [OpenClaw custom providers](https://docs.openclaw.ai/gateway/config-tools/custom-providers): every provider and `compat` field.
