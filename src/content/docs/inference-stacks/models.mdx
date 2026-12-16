@@ -43,7 +43,7 @@ To send images to a model that supports them, see [Send image inputs](/inference
 
 ## Call a model or stack
 
-Pass a model ID as `model` to call a hosted model directly. To call an inference stack, use `stack:<slug>`. The stack supplies its configured model, tools, datasets, and memory setting.
+Pass a model ID as `model` to call a hosted model directly. To call an inference stack, use its model ID, `stack/<slug>`. The stack supplies its configured model, tools, datasets, and memory setting.
 
 ```python
 from adaption import Adaption
@@ -51,14 +51,14 @@ from adaption import Adaption
 client = Adaption()  # reads ADAPTION_API_KEY
 
 response = client.responses.create(
-    model="stack:your-stack-slug",
+    model="stack/your-stack-slug",
     input="Hello",
 )
 
 print(response.output_text)
 ```
 
-Use a stack's slug when possible. `stack:<uuid>` remains supported for existing callers.
+Use a stack's slug when possible. `stack:<slug>` and `stack:<uuid>` remain supported for existing callers.
 
 ## List available models
 

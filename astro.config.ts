@@ -158,7 +158,9 @@ export default defineConfig({
           items: [
             "inference-stacks/quickstart",
             "inference-stacks/key-concepts",
+            "inference-stacks/manage-stacks",
             "inference-stacks/generate-a-model-response",
+            "inference-stacks/index-a-dataset",
             "inference-stacks/models",
             "inference-stacks/connectors",
           ],

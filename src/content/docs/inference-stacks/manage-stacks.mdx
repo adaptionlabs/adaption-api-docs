@@ -1,0 +1,141 @@
+---
+title: Manage stacks
+description: Create, list, update, and delete inference stacks with the Python SDK, then call them by their model ID through the Responses API.
+---
+
+import { Callout } from "@stainless-api/docs/components";
+
+A stack saves a model, its tools, and its memory and self-improvement defaults under one model ID. Create and change stacks with the `stacks` methods of the SDK, then pass the stack's model ID as `model` to `responses.create`. See [Key concepts](/inference-stacks/key-concepts#stacks) for how a stack's defaults apply to each request.
+
+The examples assume you have [configured the Python SDK](/inference-stacks/quickstart). Stack methods need Adaption Python SDK version 0.21.0 or later.
+
+## Create a stack
+
+Pass the model the stack serves. It must be a hosted model available to your key; list them with `client.models.list(type="hosted")`, as shown in [Models](/inference-stacks/models#list-available-models).
+
+```python
+from adaption import Adaption
+
+client = Adaption()
+
+stack = client.stacks.create(
+    name="Support bot",
+    model="glm-5.2",
+    tools=["slack", "web_search"],
+    agentic_memory=True,
+)
+
+print(stack.id, stack.api_model_id, stack.status)
+```
+
+Only `model` is required:
+
+- `name` — the display name. Without one, the stack is named after its model and a number.
+- `tools` — tools the stack runs on each request: a connector's `server_label` from `client.tools.list()`, `web_search`, or `code_execution`. Without `tools`, the stack gets `web_search` and `code_execution`. Pass `[]` for no tools.
+- `agentic_memory` and `self_improvement` — whether requests to the stack use these features unless a request sets them itself. Both default to `False`. Teams with zero data retention cannot turn on agentic memory.
+- `status` — `active`, the default, or `inactive` to turn the stack on later.
+- `idempotency_key` — a key you choose. Sending the same key again returns the stack the first request created instead of creating another one.
+
+Setting up a stack is free. Requests to the stack are billed per token by its model.
+
+## Call the stack
+
+The stack's model ID is in the `model_id` field of the API response. In the Python SDK, read it as `api_model_id`. Pass it to `responses.create` as is:
+
+```python
+response = client.responses.create(
+    model=stack.api_model_id,  # for example "stack/support-bot"
+    input="Summarize this week's open escalations.",
+)
+
+print(response.output_text)
+```
+
+The model ID is derived from the stack's name. Renaming a stack changes it, so read it from the stack rather than building it yourself.
+
+Only `active` stacks serve requests.
+
+## Check a stack's tools
+
+Each entry in `tools` has the tool's `server_label` and a `status`:
+
+- `enabled` — the tool runs on requests to the stack.
+- `needs_connection` — the connector is waiting for you to connect the account it acts as. See [Connect a connector](/inference-stacks/key-concepts#connect-a-connector).
+- `unavailable` — the tool is not available to you, for example because it is not on your plan.
+
+```python
+for tool in stack.tools:
+    print(tool.server_label, tool.status)
+```
+
+## List and retrieve stacks
+
+`list` returns the stacks in the key's organization, newest first. Iterate over the result to read every page:
+
+```python
+for stack in client.stacks.list(status="active"):
+    print(stack.name, stack.api_model_id)
+```
+
+`status` is optional and filters by `draft`, `active`, or `inactive`. A `draft` is a stack started in the app whose configuration is not finished. Pass `limit` (1 to 100, default 20) to set the page size.
+
+To read one stack, pass its `id`:
+
+```python
+stack = client.stacks.get("STACK_ID")
+```
+
+## Update a stack
+
+`update` changes only the fields you pass and leaves the rest as they are:
+
+```python
+stack = client.stacks.update(
+    "STACK_ID",
+    model="qwen3.5-397b",
+    tools=["slack"],
+)
+```
+
+- `tools` replaces the whole selection. Pass `[]` to remove every tool.
+- `name` renames the stack and changes its model ID. Update any client that calls the old one.
+- `status="inactive"` stops the stack from serving requests and keeps its configuration. `status="active"` puts it back in service. A draft needs a model before it can be active.
+
+The update is validated before anything is written, so a refused request leaves the stack unchanged.
+
+## Delete a stack
+
+```python
+deleted = client.stacks.delete("STACK_ID")
+
+print(deleted.deleted)  # True
+```
+
+Deleting is permanent, and requests that name the stack's model ID fail afterwards. To stop a stack serving without losing it, update its `status` to `inactive` instead.
+
+## Datasets and the app
+
+The API does not attach datasets to a stack yet. Attach datasets from the stack's page in [**Inference stacks**](https://adaptionlabs.ai/app/inference-stacks), or pass `dataset_ids` to `file_search` on each request. To make a dataset searchable, see [Index a dataset for search](/inference-stacks/index-a-dataset).
+
+Stacks created through the API appear in the app, and stacks created in the app are returned by the API.
+
+## Access and errors
+
+A stack belongs to its organization: every member can read, call, and change it. An API key reaches only the stacks of its own organization, and a stack in another organization returns `404`.
+
+Reading stacks works with any full-access key, or a scoped key with `inference:read`. Creating, updating, and deleting stacks needs a full-access key; a scoped key gets `403`.
+
+| Status | Cause                                                                                                                                   |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | An unknown tool, a stack set to `active` without a model, agentic memory on a team with zero data retention, or a stale `after` cursor. |
+| `403`  | The model is not available to your account, or the key is scoped.                                                                       |
+| `404`  | No stack with this `id` in your organization.                                                                                           |
+| `409`  | Another stack with the same name was saved at the same time. Retry the request.                                                         |
+| `503`  | The models available to your account could not be read. Retry later.                                                                    |
+
+<Callout variant="note">
+  You can also manage stacks from an AI assistant. The [Adaption MCP
+  server](/tools/mcp#stack-tools) has matching stack tools.
+</Callout>
+
+See the [`stacks` API reference](/api/python/resources/stacks) for every parameter and response field.
