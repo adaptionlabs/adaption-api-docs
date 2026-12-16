@@ -69,7 +69,8 @@ section, edit `src/og/sections.ts`.
 3. Format the repository with `pnpm format`.
 4. Validate Python snippets when your change includes them.
 5. Build the complete site with `pnpm build`.
-6. Open a pull request that explains what changed and why.
+6. Check links with `python3 scripts/check_links.py <changed .mdx files>`.
+7. Open a pull request that explains what changed and why.
 
 Before submitting, confirm that:
 

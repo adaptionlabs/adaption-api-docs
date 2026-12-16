@@ -1,0 +1,38 @@
+name: Check docs links
+
+# Builds the site and checks its links. Internal links and anchors are checked
+# site-wide; external links only on the pages this PR adds or changes, so a
+# third-party outage on an untouched page cannot fail the PR.
+on:
+  pull_request:
+    paths:
+      - "src/content/docs/**"
+      - "astro.config.ts"
+      - "vercel.json"
+      - "scripts/check_links.py"
+      - ".github/workflows/check-links.yml"
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Check links
+        env:
+          # Raises the GitHub API limit for notebook and repo links.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-only --diff-filter=AMR "$BASE_SHA"...HEAD -- 'src/content/docs/*.md' 'src/content/docs/*.mdx')
+          python3 scripts/check_links.py $changed
