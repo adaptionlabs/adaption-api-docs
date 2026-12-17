@@ -56,7 +56,7 @@ AutoScientist checks the checkpoint before anything is launched or billed. If an
 - Weights in `.safetensors`. Pickle `.bin` files are not accepted.
 - No custom modeling code: no `auto_map` in `config.json`.
 - Saved with Hugging Face Transformers 5.10 or earlier, with `transformers_version` set in `config.json`. Some exporters leave it out. Re-saving with `save_pretrained` fixes that.
-- For vision-language bases such as Qwen3.5 and Qwen3.6, the full model, not a text-only export, with the base model's processor and tokenizer files: `preprocessor_config.json`, `video_preprocessor_config.json`, `tokenizer.json` and `tokenizer_config.json`. Some exporters save only the weights. Copy any missing files from the base model's repo into yours.
+- For vision-language bases such as Qwen3.5 and Qwen3.6, the full model, not a text-only export. Include each of `preprocessor_config.json`, `video_preprocessor_config.json`, `tokenizer.json` and `tokenizer_config.json` that the base model's repo has. Some exporters save only the weights. Copy any missing files from the base model's repo into yours.
 
 **LoRA adapter:**
 
@@ -65,7 +65,7 @@ AutoScientist checks the checkpoint before anything is launched or billed. If an
 - Trained on the full base model. For vision-language bases, an adapter trained on a text-only load of the model has different layer names and is rejected.
 - No processor or tokenizer files needed: an adapter uses the base model's.
 - `r` between 1 and 64, and `lora_alpha` equal to `r` or `2 × r`.
-- `target_modules` that the base model allows for LoRA. See [supported models](/autoscientist/supported-models).
+- `target_modules` that the base model allows for LoRA. Which modules are allowed is a property of the base model.
 
 ## LoRA adapters keep their shape
 
