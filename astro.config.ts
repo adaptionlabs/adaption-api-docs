@@ -214,6 +214,7 @@ export default defineConfig({
             "tools/hermes-plugin",
             "tools/kilo-code",
             "tools/opencode",
+            "tools/openclaw",
             "oauth",
           ],
         },
