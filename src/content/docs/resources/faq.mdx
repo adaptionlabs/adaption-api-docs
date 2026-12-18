@@ -3,85 +3,100 @@ title: FAQ
 description: Frequently asked questions about Adaptive Data, the Adaption API, and the Python SDK.
 ---
 
-## What is Blueprint?
-
-[Blueprint](https://www.adaptionlabs.ai/blog/blueprint) is Adaption’s **specification layer** for Adaptive Data: you define goals—length, safety, custom policies—and the platform steers adapted data toward those objectives so requirements are **explicit and persistent**, not one-off prompt tweaks.
-
-In the SDK, the **`brand_controls.blueprint`** field on `datasets.adapt` is the freeform-prose surface for that layer: a system prompt injected into every generated completion for tone, persona, language, or any guideline that does not fit the structured length/safety/grounding fields. See [Configure Adaptive Data](/adaptive-data/configure-adaptive-data).
-
 ## How do I authenticate?
 
-Create an API key in the [Adaption app](https://adaptionlabs.ai/app/auth) and either pass it to `Adaption(api_key=...)` or set **`ADAPTION_API_KEY`**. See [Create API keys](/introduction/create-api-keys).
-
-## What are the ways to create a dataset?
-
-All three ingestion paths start with [`datasets.create(source=...)`](/api/python/resources/datasets/methods/create):
-
-1. **Local file** — pass its name and format, PUT the bytes to `upload_instructions.url`, then call `datasets.upload.complete_by_id(...)`. Supported formats include tabular data, documents, spreadsheets, slide decks, HTML, ZIP, and text.
-2. **Hugging Face** — pass the full dataset URL and selected files; server-side import is asynchronous—wait before you adapt.
-3. **Kaggle** — pass the full dataset URL and selected files; add Kaggle credentials under [API keys settings](https://adaptionlabs.ai/app/settings?tab=api_keys).
-
-Details: [Getting started](/introduction/getting-started).
-
-## When should I use file upload vs Hugging Face vs Kaggle?
-
-- **Upload** when files are already local or exported from another system.
-- **Hugging Face** when the canonical dataset lives there and you want specific files without manual download.
-- **Kaggle** when the source of truth is a Kaggle dataset and credentials are registered in [API keys settings](https://adaptionlabs.ai/app/settings?tab=api_keys).
-
-## Can I use PDFs and other unstructured documents as input?
-
-Yes. Adaptive Data accepts raw, document-style inputs—PDFs, OCR'd scans, spreadsheets, slide decks, email threads, and similar formats—via any of the ingestion paths (local upload, Hugging Face, or Kaggle). When document-style data arrives, the app detects that it is unstructured and walks you through a short flow that turns it into a dataset without bespoke preprocessing pipelines. This capability is powered by the Adaptive Data **Forge** feature. The same extraction is available through the API; see [Upload documents](/adaptive-data/create-a-dataset#upload-documents). See [Processing unstructured documents](/runbooks/processing-unstructured-documents).
-
-## What's the difference between structured and unstructured data?
-
-This distinction is independent of how you bring data into Adaption. **Structured data**—CSV, JSON, JSONL, Parquet, or Hugging Face / Kaggle datasets in those formats—flows through ingestion as-is and you map columns directly. **Unstructured data**—PDFs, scans, slide decks, layout-heavy spreadsheets, and similar document-style files—triggers an additional flow that extracts the content and lets you choose how it splits into rows before column mapping. Either kind can arrive via local upload, Hugging Face, or Kaggle. See [Processing unstructured documents](/runbooks/processing-unstructured-documents).
-
-## What is column mapping?
-
-`column_mapping` tells Adaptive Data which columns hold the **prompt**, optional **completion**, **chat**, or **context**. `prompt` is required for a real run. Examples: [Getting started](/introduction/getting-started).
-
-## How do credits and estimates work?
-
-Call `datasets.adapt(..., estimate=True)` to validate the request and read **estimated credits** and duration **without** starting a full run—so you can budget jobs and gate CI. Actual usage can still vary with data volume and options.
-
-## How many rows can I invent in one request?
-
-It depends on your plan: up to 5,000 rows on Free, 50,000 on Builder, and 500,000 on Enterprise. Rows added by translation or localization do not count toward the limit. See [Generation limits](/adaptive-data/invent-a-dataset#generation-limits).
-
-## Which formats can I export a dataset in?
-
-[`datasets.download`](/api/python/resources/datasets/methods/download) returns CSV (the default), JSON, JSON Lines, or Parquet. Parquet arrives as a `.tar.gz` archive of Parquet files. From the app, you can also export a finished dataset to Hugging Face, Kaggle, or Google Sheets. See [Download the adapted dataset](/adaptive-data-quickstart#download-the-adapted-dataset) and [Export to Hugging Face, Kaggle, or Google Sheets](/adaptive-data/invent-a-dataset#export-to-hugging-face-kaggle-or-google-sheets).
-
-## Do unused credits expire?
-
-Unused credits stay on the organization balance. Each month, new credits are added on top of what is already there. Nothing expires or zeroes the balance at the end of a period.
-
-## How do I wait for a dataset or run to finish?
-
-Use `datasets.wait_for_completion(dataset_id, timeout=...)` (exponential backoff) or handle `DatasetTimeout` for long jobs. You can also poll `get_status` / `get` manually.
-
-## What is hallucination mitigation?
-
-With `brand_controls={"hallucination_mitigation": True}`, the platform applies **grounding** (including web search where applicable) to reduce fabricated content. See [Configure Adaptive Data](/adaptive-data/configure-adaptive-data).
-
-## What are reasoning traces?
-
-`recipe_specification={"recipes": {"reasoning_traces": True}}` requests adapted completions that include explicit reasoning—useful for auditing and certain training setups. See [Configure Adaptive Data](/adaptive-data/configure-adaptive-data).
-
-## How do length and safety relate to Blueprint?
-
-`brand_controls` exposes **`length`** (`minimal` | `concise` | `detailed` | `extensive`), **`safety_categories`**, and **`blueprint`** (a freeform system prompt for tone, persona, or brand voice) as part of run-level **specification**—the same philosophy described in [Blueprint](https://www.adaptionlabs.ai/blog/blueprint). See [Configure Adaptive Data](/adaptive-data/configure-adaptive-data).
-
-## Where are terms and privacy?
-
-- [Terms of service](https://adaptionlabs.ai/terms-of-service)
-- [Privacy policy](https://adaptionlabs.ai/privacy-policy)
-
-## How do I get help?
-
-See [Support](/resources/support) or email [support@adaptionlabs.ai](mailto:support@adaptionlabs.ai).
+Create an API key in [API keys settings](https://adaptionlabs.ai/app/settings?tab=api_keys), then pass it to `Adaption(api_key=...)` or set **`ADAPTION_API_KEY`**. See [Create API keys](/introduction/create-api-keys).
 
 ## Do you support async Python?
 
-Yes. Use `AsyncAdaption` with `await` / `async for` as in [Getting started](/introduction/getting-started).
+Yes. `AsyncAdaption` takes the same arguments as `Adaption`, and its methods are awaited:
+
+```python
+import asyncio
+
+from adaption import AsyncAdaption
+
+
+async def main() -> None:
+    client = AsyncAdaption()  # reads ADAPTION_API_KEY
+    status = await client.datasets.wait_for_completion("YOUR_DATASET_ID")
+    print(status.status)
+
+
+asyncio.run(main())
+```
+
+## How do I bring data into Adaption?
+
+- **Local file:** `datasets.upload_file(path)` creates the dataset, uploads the file, and confirms the upload. Use it when the data is already on your machine or exported from another system.
+- **Hugging Face or Kaggle:** `datasets.create(source={"url": ..., "files": [...]})` imports the files you name without a manual download. Kaggle imports need your Kaggle credentials in [API keys settings](https://adaptionlabs.ai/app/settings?tab=api_keys).
+
+Imports run asynchronously, so wait for them to finish before you adapt. See [Create a dataset](/adaptive-data/create-a-dataset) for supported formats and examples.
+
+## Can I use PDFs and other unstructured documents?
+
+Yes. Rows-and-columns files (CSV, JSON, JSON Lines, Parquet) are ready to map as they arrive. Documents such as PDFs, scans, Word files, slide decks, and layout-heavy spreadsheets need an extraction step first, which turns them into rows per document or per page and costs credits. The app detects documents and walks you through extraction. Through the API, you quote and launch the same step yourself.
+
+See [Upload documents](/adaptive-data/create-a-dataset#upload-documents) for the API and [Processing unstructured documents](/runbooks/processing-unstructured-documents) for the app.
+
+## What is column mapping?
+
+`column_mapping` tells Adaptive Data which source columns to read. Every run uses one of three shapes:
+
+- **`prompt`**, optionally with `completion` and `context` columns.
+- **`chat`** on its own, for a column of multi-turn conversations.
+- **`universal_prompt`**, one instruction for every row, with at least one `context` or `image` column to supply the per-row content.
+
+An `image` column can join any of these, but it cannot be the only mapping. See [Select columns to adapt](/adaptive-data/select-columns).
+
+## How do credits and estimates work?
+
+Call `datasets.adapt(..., estimate=True)` to validate the request and get `estimated_credits_consumed` without starting the run. The estimate includes rows added by `translate`, `localize`, and `expand`. Duplicates are removed during the run, so the final row count can come in under the estimate. See [Limit rows and estimate a run](/adaptive-data/configure-adaptive-data#limit-rows-and-estimate-a-run).
+
+## Do unused credits expire?
+
+No. Unused credits stay on the organization balance, and each month's new credits are added on top.
+
+## How many rows can I invent in one request?
+
+It depends on your plan: up to 5,000 rows on Free, 50,000 on Builder, and 500,000 on Enterprise. Rows added by translation or localization do not count toward the limit, though they are billed. See [Generation limits](/adaptive-data/invent-a-dataset#generation-limits).
+
+## How do I wait for a dataset or run to finish?
+
+Call `datasets.wait_for_completion(dataset_id, timeout=...)`. It polls with exponential backoff and returns once the status is `succeeded`, `failed`, or `awaiting_input`, so check `status.status` before you continue. `awaiting_input` means the dataset is waiting for you to act, for example to start a run or launch document extraction.
+
+If the timeout passes first (one hour by default), it raises `DatasetTimeout`. The job keeps running on the server, so you can call `wait_for_completion` again.
+
+## Which formats can I export a dataset in?
+
+[`datasets.download`](/api/python/resources/datasets/methods/download) returns CSV (the default), JSON, JSON Lines, or Parquet. Parquet arrives as a `.tar.gz` archive of Parquet files. See [Download the adapted dataset](/adaptive-data-quickstart#download-the-adapted-dataset).
+
+Publishing to Hugging Face, Kaggle, or Google Sheets is available only in the app. See [Export to Hugging Face, Kaggle, or Google Sheets](/adaptive-data/invent-a-dataset#export-to-hugging-face-kaggle-or-google-sheets).
+
+## What is Blueprint?
+
+[Blueprint](https://www.adaptionlabs.ai/blog/blueprint) is Adaption's specification layer for Adaptive Data: you state requirements such as length, safety, and custom policies once, and they apply to every row of a run instead of living in one-off prompt tweaks.
+
+In the API, these requirements live in `brand_controls` on `datasets.adapt`. Its `blueprint` field is freeform text given to the model as a system instruction for every generated completion. Use it for tone, persona, language, or any guideline the structured fields do not cover.
+
+## What can `brand_controls` set?
+
+- **`length`** — target verbosity: `minimal`, `concise`, `detailed`, or `extensive`.
+- **`safety_categories`** — turns on safety review of generated completions. Rows are annotated, not removed.
+- **`hallucination_mitigation`** — grounds completions with web search for prompts that need current information. It applies to text datasets only.
+- **`blueprint`** — freeform system instructions; see [What is Blueprint?](#what-is-blueprint)
+
+See [Configure brand controls](/adaptive-data/configure-adaptive-data#configure-brand-controls) for when each takes effect and how they combine.
+
+## What are reasoning traces?
+
+With `recipe_specification={"recipes": {"reasoning_traces": True}}`, reasoning models complete every row and the reasoning behind each completion is saved alongside it. Use it to audit outputs or to fine-tune a model that reasons before it answers. See [Apply recipes](/adaptive-data/configure-adaptive-data#apply-recipes).
+
+## How do I get help?
+
+Ask in the [Adaption Discord](https://discord.gg/sHhG8kwVav), or email [support@adaptionlabs.ai](mailto:support@adaptionlabs.ai) for account, billing, or sensitive questions. See [Support](/resources/support).
+
+## Where are the terms and privacy policy?
+
+- [Terms of service](https://adaptionlabs.ai/terms-of-service)
+- [Privacy policy](https://adaptionlabs.ai/privacy-policy)
