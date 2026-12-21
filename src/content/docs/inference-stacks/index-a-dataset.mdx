@@ -23,7 +23,7 @@ index = client.datasets.index(
     text_columns=["question", "answer"],
 )
 
-print(index.status)  # "pending"
+print(index.status)  # "running"
 ```
 
 `text_columns` takes 1 to 32 column names. Each row's text is built from these columns in the order you list them. For most uploaded datasets, the columns are the headers of the uploaded file, even after adaptation. If you name a column that cannot be indexed, the request returns `400` and the message lists the columns that can.
@@ -65,7 +65,7 @@ print(response.output_text)
 
 The response cites the rows it uses. See [Search results in the response](/inference-stacks/key-concepts#search-results-in-the-response) for the items `file_search` adds.
 
-To search an indexed dataset by default on every request to a stack, attach the dataset to the stack from its page in [**Inference stacks**](https://adaptionlabs.ai/app/inference-stacks). Requests that add `{"type": "file_search"}` to `tools` without `dataset_ids` then search it.
+To search an indexed dataset by default on every request to a stack, attach the dataset to the stack from its page in [**Inference stacks**](https://adaptionlabs.ai/app/inference-stacks). Requests that omit `tools` search it automatically; if you pass `tools` to override the stack's defaults, include `{"type": "file_search"}` without `dataset_ids` to keep searching the stack's attached datasets.
 
 ## One index per dataset
 
