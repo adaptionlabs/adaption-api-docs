@@ -10,7 +10,7 @@ There are two ways to set it up:
 - **[Adaption Pi plugin](#install-the-adaption-pi-plugin)** (recommended). Adds Adaption to `/login`, loads the models your key can use, and sets thinking levels and context limits for each model.
 - **[Manual provider config](#configure-the-provider-manually)**. A custom provider in `models.json`. Use it when you cannot install pi packages or want to manage the model list yourself.
 
-Either way, you need an [Adaption API key](/introduction/create-api-keys) (`pt_live_...`) with the `inference:write` scope. API keys are bound to an organization, so no `X-Organization-Id` header is needed.
+Either way, you need an [Adaption API key](/introduction/create-api-keys) (`pt_live_...`). API keys are bound to an organization, so no `X-Organization-Id` header is needed.
 
 This guide was tested with pi 1.5 and 1.10.
 
@@ -62,7 +62,7 @@ Run `/model` and choose an `adaption` entry, or start pi with one:
 pi --model adaption/glm-5.2
 ```
 
-The list shows the hosted models your key can use. Pi refreshes it from the Adaption API when an interactive session starts, so new models appear without updating the plugin. Press `Ctrl+S` in the picker to make the selection your default.
+The list shows the hosted models your key can use. Pi refreshes it from the Adaption API when an interactive session starts, so new models appear without updating the plugin. Press `Ctrl+S` in the picker to make the selection your default. (The hosted listing does not include inference stacks; see [Use an inference stack](#use-an-inference-stack) to add one in `models.json`.)
 
 For models that support thinking, add a level to the model ID or change it with `/thinking`:
 
@@ -94,7 +94,7 @@ pi remove git:github.com/adaptionlabs/adaption-pi-plugin
 
 ## Configure the provider manually
 
-Skip this section if you installed the plugin.
+Skip this section if you installed the plugin, unless you want to add an [inference stack](#use-an-inference-stack).
 
 ### Export an API key
 
@@ -123,10 +123,10 @@ Create `~/.pi/agent/models.json`, or add the `adaption` entry to the file if it 
       "models": [
         { "id": "glm-5.2", "name": "GLM 5.2", "contextWindow": 786432 },
         {
-          "id": "qwen3.8-27b",
-          "name": "Qwen 3.8 27B",
+          "id": "deepseek-v4.1-flash-1017",
+          "name": "DeepSeek V4.1 Flash",
           "input": ["text", "image"],
-          "contextWindow": 262144
+          "contextWindow": 1048576
         }
       ]
     }
@@ -188,7 +188,7 @@ This reads the key from `ADAPTION_API_KEY`, so export it even if you signed in w
 
 With the plugin:
 
-- **`Adaption rejected the API key`** during `/login`. The key is revoked, mistyped, or lacks the `inference:write` scope. Create a new key.
+- **`Adaption rejected the API key`** during `/login`. The key is revoked or mistyped. Create a new key.
 - **`Saved API key for Adaption, but no default model is configured`.** The key was saved. Run `/model` to choose an Adaption model.
 - **No `adaption` models in `/model`.** Pi did not load the plugin, or no key is available. Check that the plugin is listed under **Extensions** when pi starts, then sign in with `/login` or set `ADAPTION_API_KEY`.
 - **A model you expect is missing.** The list comes from your key. Restart pi to refresh it; if the model is still missing, your key cannot use it.
