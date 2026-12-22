@@ -98,11 +98,11 @@ run = client.autoscientist.create(
 
 AutoScientist enforces the following minimum effective dataset sizes (base rows + augmentation):
 
-| Training method   | Minimum rows | Applies to                          |
-| ----------------- | ------------ | ----------------------------------- |
-| SFT (instruction) | **1,000**    | All models                          |
-| Alignment         | **12,000**   | All models                          |
-| Any method        | **10,000**   | Gemma (≥ 26B), Qwen (≥ 35B), NVIDIA |
+| Training method   | Minimum rows | Applies to                                                                             |
+| ----------------- | ------------ | -------------------------------------------------------------------------------------- |
+| SFT (instruction) | **1,000**    | All models                                                                             |
+| Alignment         | **12,000**   | All models                                                                             |
+| Any method        | **10,000**   | Models listed with 10,000 under **Min. rows** in [Available models](#available-models) |
 
 The alignment minimum counts preference pairs across the whole dataset, whatever the [`alignment_dpo_fraction`](/autoscientist/running-autoscientist#split-sft-and-dpo). After the split, each stage that runs also needs at least 1,000 rows of its own.
 
