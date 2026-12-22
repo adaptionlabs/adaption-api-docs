@@ -1,0 +1,220 @@
+---
+title: Other coding agents
+description: Connect Aider, Cline, Continue, Goose, T3 Code, and Zed to Adaption's hosted models with a base URL, an API key, and a model ID.
+---
+
+import { Callout } from "@stainless-api/docs/components";
+
+Most coding agents can use Adaption's hosted models with three values: Adaption's base URL, your [Adaption API key](/introduction/create-api-keys), and a model ID from [Models](/inference-stacks/models). This page shows where each agent expects them.
+
+For agents with deeper Adaption support, such as inference stacks or the Adaption MCP server, see their own pages: [OpenCode](/tools/opencode), [Kilo Code](/tools/kilo-code), and the [Claude](/tools/claude-plugin), [Codex](/tools/codex-plugin), [Cursor](/tools/cursor-plugin), and [Hermes](/tools/hermes-plugin) plugins.
+
+## Before you start
+
+1. [Sign in](https://adaptionlabs.ai/app/auth) to Adaption.
+2. Open [**Settings**](https://adaptionlabs.ai/app/settings), then [**API keys**](https://adaptionlabs.ai/app/settings?tab=api_keys).
+3. Create a key and copy it. You will not be able to view the key again.
+4. Export it as `ADAPTION_API_KEY`:
+
+   ```bash
+   export ADAPTION_API_KEY="pt_live_..."
+   ```
+
+API keys are bound to an organization, so no `X-Organization-Id` header is needed.
+
+The agents on this page use one of two base URLs:
+
+| API style                                                 | Base URL                                  | Used by                            |
+| --------------------------------------------------------- | ----------------------------------------- | ---------------------------------- |
+| OpenAI-compatible (`/chat/completions`)                   | `https://api.prod.adaptionlabs.ai/api/v1` | Aider, Cline, Continue, Goose, Zed |
+| Anthropic-compatible (Claude Code appends `/v1/messages`) | `https://api.prod.adaptionlabs.ai/api`    | T3 Code                            |
+
+<Callout variant="note">
+  These agents call the Chat Completions or Messages endpoint, which serve
+  hosted models only. Inference stacks (`stack:<name>`) are served by the
+  Responses API, so they return a model-not-found error here. To use a stack
+  from a coding agent, see [OpenCode](/tools/opencode) or [Kilo
+  Code](/tools/kilo-code).
+</Callout>
+
+The examples use `glm-5.2`. Any model ID from [Models](/inference-stacks/models) works in its place.
+
+## Aider
+
+Tested with Aider 0.86.2. See the [Aider install guide](https://aider.chat/docs/install.html).
+
+Point Aider's OpenAI-compatible provider at Adaption, then prefix the model ID with `openai/`:
+
+```bash
+export OPENAI_API_KEY="$ADAPTION_API_KEY"
+export OPENAI_API_BASE="https://api.prod.adaptionlabs.ai/api/v1"
+aider --model openai/glm-5.2
+```
+
+To skip the `--model` flag, put the model and endpoint in `~/.aider.conf.yml` and keep the key in your environment:
+
+```yaml title="~/.aider.conf.yml"
+model: openai/glm-5.2
+openai-api-base: https://api.prod.adaptionlabs.ai/api/v1
+```
+
+Aider doesn't know Adaption model IDs, so it warns `Unknown context window size and costs` and assumes default limits. To give it the real context length, add each model to `~/.aider.model.metadata.json`. The key must match the `--model` value, and `max_input_tokens` is the context length from [Models](/inference-stacks/models):
+
+```json title="~/.aider.model.metadata.json"
+{
+  "openai/glm-5.2": {
+    "max_input_tokens": 786432,
+    "max_output_tokens": 32768,
+    "max_tokens": 32768,
+    "litellm_provider": "openai",
+    "mode": "chat"
+  }
+}
+```
+
+Add `"supports_vision": true` for models that accept images.
+
+## Cline
+
+Tested with Cline CLI 3.0.77. Install it with `npm install -g cline`.
+
+Cline has a built-in Adaption provider that reads `ADAPTION_API_KEY`, so no base URL is needed:
+
+```sh
+cline -P adaption -m glm-5.2 "Explain this repository to me."
+```
+
+Add `-i` to open the TUI. Cline remembers the last provider and model, so later runs can drop `-P` and `-m`. To save the key in Cline instead of your shell, run `cline auth adaption --apikey "pt_live_..." --modelid glm-5.2`.
+
+Cline's bundled Adaption model list can lag behind [Models](/inference-stacks/models), but `-m` accepts any model ID your key can use.
+
+## Continue
+
+Tested with Continue CLI 1.5.47. The VS Code and JetBrains extensions and the `cn` CLI all read `~/.continue/config.yaml`, so one entry covers each of them.
+
+Add an entry per model under `models`, and keep the rest of the file:
+
+```yaml title="~/.continue/config.yaml"
+name: Local Config
+version: 1.0.0
+schema: v1
+models:
+  - name: Adaption / GLM 5.2
+    provider: openai
+    model: glm-5.2
+    apiBase: https://api.prod.adaptionlabs.ai/api/v1
+    apiKey: ${{ secrets.ADAPTION_API_KEY }}
+    roles:
+      - chat
+      - edit
+      - apply
+    defaultCompletionOptions:
+      contextLength: 786432
+```
+
+Continue reads `${{ secrets.ADAPTION_API_KEY }}` from your environment, or from `~/.continue/.env` if you'd rather not rely on your shell. That matters for the IDE extensions when the editor isn't launched from a terminal.
+
+Pick an **Adaption /** model in the extension's model dropdown, or run `cn` and use `/model`.
+
+## Goose
+
+Tested with Goose CLI 1.64.0. See the [Goose install guide](https://goose-docs.ai/docs/getting-started/installation).
+
+Goose's `openai` provider takes the endpoint as a host plus a path. Add these keys to `~/.config/goose/config.yaml`, and pass your key as `OPENAI_API_KEY`:
+
+```yaml title="~/.config/goose/config.yaml"
+GOOSE_PROVIDER: openai
+GOOSE_MODEL: glm-5.2
+OPENAI_HOST: https://api.prod.adaptionlabs.ai
+OPENAI_BASE_PATH: api/v1/chat/completions
+```
+
+```bash
+export OPENAI_API_KEY="$ADAPTION_API_KEY"
+goose session
+```
+
+`OPENAI_HOST` has no path, and `OPENAI_BASE_PATH` is the full path to Chat Completions without a leading slash. The same keys also work as environment variables for a single session. Run `goose info -v` to check what Goose loaded.
+
+## T3 Code
+
+[T3 Code](https://github.com/pingdotgg/t3code) runs Claude Code, so it reaches Adaption through the Anthropic-compatible endpoint. The environment variables were tested with Claude Code 2.1.354.
+
+Give Adaption its own Claude Code config directory so it never reuses an Anthropic login:
+
+```sh
+mkdir -p ~/.claude-adaption
+```
+
+Then, in T3 Code:
+
+1. Open **Settings → Providers** and add a **Claude** instance named `Adaption`.
+2. Set **CLAUDE_CONFIG_DIR path** to `~/.claude-adaption`.
+3. Under **Environment variables**, add:
+
+   | Variable                         | Value                                      |
+   | -------------------------------- | ------------------------------------------ |
+   | `ANTHROPIC_BASE_URL`             | `https://api.prod.adaptionlabs.ai/api`     |
+   | `ANTHROPIC_AUTH_TOKEN`           | Your Adaption API key (mark **Sensitive**) |
+   | `ANTHROPIC_API_KEY`              | Explicitly empty                           |
+   | `ANTHROPIC_MODEL`                | `glm-5.2`                                  |
+   | `ANTHROPIC_DEFAULT_OPUS_MODEL`   | `glm-5.2`                                  |
+   | `ANTHROPIC_DEFAULT_SONNET_MODEL` | `glm-5.2`                                  |
+   | `ANTHROPIC_DEFAULT_HAIKU_MODEL`  | `glm-5.3-flash`                            |
+
+4. Under **Add custom model**, add each model ID you want in the picker.
+5. Refresh providers, or restart T3 Code.
+
+The key goes in `ANTHROPIC_AUTH_TOKEN`, not `ANTHROPIC_API_KEY`. The `ANTHROPIC_DEFAULT_*_MODEL` variables replace the model tiers Claude Code uses for background work, so every request stays on Adaption. Claude Code may warn that it doesn't recognize the model and assumes a 1M-token context window; the warning is harmless.
+
+## Zed
+
+Add an `Adaption` provider under `language_models.openai_compatible` in `~/.config/zed/settings.json`, and keep the rest of the file:
+
+```json title="~/.config/zed/settings.json"
+{
+  "language_models": {
+    "openai_compatible": {
+      "Adaption": {
+        "api_url": "https://api.prod.adaptionlabs.ai/api/v1",
+        "available_models": [
+          {
+            "name": "glm-5.2",
+            "display_name": "GLM 5.2",
+            "max_tokens": 786432,
+            "max_output_tokens": 32768
+          },
+          {
+            "name": "glm-5.3-flash",
+            "display_name": "GLM 5.3 Flash",
+            "max_tokens": 1048576,
+            "max_output_tokens": 32768,
+            "capabilities": {
+              "tools": true,
+              "images": true,
+              "parallel_tool_calls": false,
+              "prompt_cache_key": false
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+`max_tokens` is the model's context length. Zed treats models as text-only unless you add a `capabilities` block with `"images": true`; when you add one, include all four fields shown.
+
+Zed reads the key from an environment variable named after the provider, so the `Adaption` provider reads `ADAPTION_API_KEY`. Launch Zed from a shell that exports it (for example, `zed .`), or paste the key under **Adaption** in the Agent Panel's LLM Providers settings. Then pick an **Adaption** model in the Agent Panel.
+
+## Troubleshooting
+
+- **Model not found:** The model ID doesn't match a model your key can use, or it names a stack. Check the ID against [Models](/inference-stacks/models).
+- **`401` or `Invalid or revoked API key`:** The agent didn't receive your key. Check the variable it reads (`OPENAI_API_KEY` for Aider and Goose, `ADAPTION_API_KEY` for Cline, Continue, and Zed, `ANTHROPIC_AUTH_TOKEN` for T3 Code) in the environment the agent runs in.
+- **`404` responses:** The base URL is missing `/api`. OpenAI-compatible agents need `https://api.prod.adaptionlabs.ai/api/v1`; T3 Code needs `https://api.prod.adaptionlabs.ai/api`.
+- **Requests go to OpenAI or Anthropic instead of Adaption:** The base URL isn't set where the agent reads it. For Aider, also check the `openai/` model prefix. For T3 Code, point **CLAUDE_CONFIG_DIR path** at a fresh directory.
+
+## Next steps
+
+- [Models](/inference-stacks/models): hosted models, context lengths, and modalities.
+- [Generate a model response](/inference-stacks/generate-a-model-response): conversation state, streaming, tools, and image inputs.
