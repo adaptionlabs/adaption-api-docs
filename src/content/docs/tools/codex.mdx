@@ -161,7 +161,7 @@ Or send a one-off prompt to check the connection:
 codex exec -p adaption "Explain this repository to me."
 ```
 
-To make Adaption the default for every session, put the same settings in `~/.codex/config.toml` instead and run `codex` without `-p`. The top-level `web_search = "disabled"` then also applies to other providers.
+To make Adaption the default for every session, put the same settings in `~/.codex/config.toml` instead and run `codex` without `-p`. The Codex IDE extension reads the same file, so it switches to Adaption too, and the top-level `web_search = "disabled"` also applies to other providers. Keep the profile if you only want Adaption when you ask for it.
 
 ### Select a model
 
