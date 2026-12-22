@@ -173,7 +173,7 @@ Omit `max_rows` when you want to process the full dataset. See `JobSpecification
 `brand_controls` makes output requirements part of the adaptation run:
 
 - **`length`** controls target verbosity: `minimal`, `concise`, `detailed`, or `extensive`.
-- **`safety_categories`** identifies content-safety categories to enforce.
+- **`safety_categories`** turns on a safety review of prompts and generated completions. Issues are listed in the `prompt_safety_issues` and `response_safety_issues` columns. Flagged rows are labeled, not removed.
 - **`hallucination_mitigation`** grounds generations with web search where applicable.
 - **`blueprint`** supplies freeform instructions for tone, persona, audience, language, or product-specific wording.
 
