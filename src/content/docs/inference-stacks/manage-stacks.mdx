@@ -125,13 +125,13 @@ A stack belongs to its organization: every member can read, call, and change it.
 
 Reading stacks works with any full-access key, or a scoped key with `inference:read`. Creating, updating, and deleting stacks needs a full-access key; a scoped key gets `403`.
 
-| Status | Cause                                                                                                                                   |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`  | An unknown tool, a stack set to `active` without a model, agentic memory on a team with zero data retention, or a stale `after` cursor. |
-| `403`  | The model is not available to your account, or the key is scoped.                                                                       |
-| `404`  | No stack with this `id` in your organization.                                                                                           |
-| `409`  | Another stack with the same name was saved at the same time. Retry the request.                                                         |
-| `503`  | The models available to your account could not be read. Retry later.                                                                    |
+| Status | Cause                                                                                                                                                          |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | An unknown tool, a stack set to `active` without a model, agentic memory on a team with zero data retention, or a stale `after` cursor.                        |
+| `403`  | The model is not available to your account, or the key is scoped.                                                                                              |
+| `404`  | No stack with this `id` in your organization.                                                                                                                  |
+| `409`  | Another stack with the same name was saved at the same time (retry), or `idempotency_key` was already used for a stack that was later deleted (use a new key). |
+| `503`  | The models available to your account could not be read. Retry later.                                                                                           |
 
 <Callout variant="note">
   You can also manage stacks from an AI assistant. The [Adaption MCP
