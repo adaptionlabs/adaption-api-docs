@@ -245,13 +245,13 @@ client = Adaption()
 
 response = client.responses.create(
     model="qwen3.5-397b",
-    input="What transport protocols does the MCP specification support?",
+    input="What transport protocols does the MCP specification in modelcontextprotocol/modelcontextprotocol support?",
     tools=[
         {
             "type": "mcp",
             "server_label": "deepwiki",
             "server_url": "https://mcp.deepwiki.com/mcp",
-            "allowed_tools": ["ask_question"],
+            "allowed_tools": ["ask_wiki_question"],
             "require_approval": "never",
         }
     ],
@@ -288,7 +288,7 @@ tools: list[Any] = [
 history: list[Any] = [
     {
         "role": "user",
-        "content": "What does the MCP specification say about auth?",
+        "content": "What does the MCP specification in modelcontextprotocol/modelcontextprotocol say about auth?",
     },
 ]
 
