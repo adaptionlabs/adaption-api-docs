@@ -71,7 +71,7 @@ The split choice often suggests a column-mapping pattern. These are starting poi
 
 ### Per page | Use content as the completion
 
-Each row contains the extracted content of one page. Map that content as the **Completion** and let Adaptive Data generate a matching prompt.
+Each row contains the extracted content of one page. In the app, map that content as the **Completion** and let Adaptive Data generate a matching prompt. Through the API, a completion-only mapping is rejected; see [Completion without a prompt](/adaptive-data/select-columns#completion-without-a-prompt).
 
 For example, a page containing a product-return policy can become the completion while Adaptive Data generates a prompt such as:
 
@@ -81,7 +81,7 @@ This is the fastest route from raw pages to an instruction-style dataset.
 
 ### Per document | Use content as context
 
-Each row contains a complete document. Map the extracted document as **Context**, select **I don't have prompt**, and choose **Write universal prompt**.
+Each row contains a complete document. Map the extracted document as **Context**, select **I don't have prompt**, and choose **Write prompt**.
 
 Use a complete instruction that specifies the desired output. For example:
 
