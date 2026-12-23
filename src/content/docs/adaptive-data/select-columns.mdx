@@ -16,7 +16,9 @@ Every run needs at least one of these anchors:
 - **Prompt** — the question, instruction, or task to complete.
 - **Completion** — the expected response or answer.
 
-You only need one. If the other is missing, Adaptive Data can generate it.
+In the web app, you only need one. If the other is missing, Adaptive Data can generate it.
+
+Through the API and Python SDK, a prompt alone is enough, but a completion alone is not: `column_mapping` must include `prompt`, `chat`, or a `universal_prompt` paired with at least one `context` or `image` column. `completion` is optional alongside `prompt` or `universal_prompt`.
 
 The examples below assume you have [installed and configured the Python SDK](/introduction/getting-started) and [uploaded a dataset](/adaptive-data/create-a-dataset) to obtain `dataset_id`.
 
@@ -35,16 +37,17 @@ run = client.datasets.adapt(
 
 ### Completion without a prompt
 
-If the dataset contains high-quality answers but no prompts, map only the completion column. Adaptive Data synthesizes an appropriate prompt for each answer.
+If the dataset contains high-quality answers but no prompts, Adaptive Data can synthesize an appropriate prompt for each answer. For example, a CSV with a `response` column might contain reference answers such as “Leaves appear green because chlorophyll reflects green wavelengths of light”.
 
-For example, a CSV with a `response` column might contain reference answers such as “Leaves appear green because chlorophyll reflects green wavelengths of light”:
+In the web app, on the column-mapping step, select **I don't have prompt** and leave prompt generation set to **Auto-generated**.
 
-```python
-run = client.datasets.adapt(
-    dataset_id,
-    column_mapping={"completion": "response"},
-)
-```
+<Callout variant="note">
+  `datasets.adapt` does not accept a `column_mapping` that contains only
+  `completion`; the request returns a 400 error. To generate a prompt for each
+  answer, use the web app. If one shared instruction fits every row and the
+  dataset has a `context` or `image` column, a [universal
+  prompt](#use-a-universal-prompt) can take `completion` alongside it.
+</Callout>
 
 ### Prompt and completion
 
@@ -109,20 +112,20 @@ You can configure the same mapping in the web app:
 
 ### 1. Select "I don't have prompt"
 
-On the columns step, locate the **Prompt column** card and select **I don't have prompt**.
+On the column-mapping step, locate the **Prompt** card and select **I don't have prompt**.
 
-![The columns step of the wizard with the Prompt column card and its "I don't have prompt" checkbox highlighted, alongside the Context column and Completion column cards.](/universal-prompts/dont-have-prompt.png)
+![The columns step of the wizard with the Prompt card and its "I don't have prompt" checkbox highlighted, above the Context card.](/universal-prompts/dont-have-prompt.png)
 
-The prompt card displays two choices:
+Under **How should prompt be generated?**, the Prompt card displays two choices:
 
-- **Let adaption create prompt** generates a prompt for each completion.
-- **Write universal prompt** applies one instruction to every row.
+- **Auto-generated** creates a prompt for each completion.
+- **Write prompt** applies one instruction to every row.
 
 ### 2. Write the shared instruction
 
-Select **Write universal prompt**, then enter the instruction in **Enter prompt for all entries...**.
+Select **Write prompt**, then enter the instruction in **Enter prompt for all entries...**.
 
-![The expanded prompt card highlighting the "Write universal prompt" link and a textarea with placeholder "Enter prompt for all entries..." underneath, with the "Let adaption create prompt" toggle visible above.](/universal-prompts/universal-prompt.png)
+![The expanded Prompt card with "I don't have prompt" selected, the "Write prompt" option chosen next to "Auto-generated", and a textarea with placeholder "Enter prompt for all entries..." underneath.](/universal-prompts/universal-prompt.png)
 
 Write a complete, self-contained instruction that identifies the task and expected output. For example:
 
