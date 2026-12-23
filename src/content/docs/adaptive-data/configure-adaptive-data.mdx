@@ -141,6 +141,8 @@ Passing any of `translate`, `localize` or `expand` sets the whole selection for 
 
 The rows Expand adds are adapted together with your own rows. Translation and localization apply only to your own rows. Each Expand block costs 1 credit per 100 rows, rounded up, on top of the adaptation. Set at least one count above `0`; each is capped at `100,000`. Expand returns `400` when it is not enabled for your organization or when the dataset has image context.
 
+Your own rows and the rows Expand adds count together toward your plan's per-launch row limit; an estimate over the limit returns `400` with the code `PLAN_UPGRADE_REQUIRED`.
+
 `language_expansion` is deprecated. It holds one language mode at a time and cannot be combined with these fields. Requests that already use it keep working.
 
 ## Limit rows and estimate a run
