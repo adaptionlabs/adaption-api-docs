@@ -1,0 +1,210 @@
+---
+title: Pi
+description: Code with Adaption models in the pi coding agent, using the Adaption Pi plugin or a custom provider in models.json.
+---
+
+[Pi](https://pi.dev) is a terminal coding agent. It can run on Adaption's hosted models, so pi's own tools, such as read, edit, and bash, run on Adaption models. Adaption serves the OpenAI Responses API, which pi supports natively.
+
+There are two ways to set it up:
+
+- **[Adaption Pi plugin](#install-the-adaption-pi-plugin)** (recommended). Adds Adaption to `/login`, loads the models your key can use, and sets thinking levels and context limits for each model.
+- **[Manual provider config](#configure-the-provider-manually)**. A custom provider in `models.json`. Use it when you cannot install pi packages or want to manage the model list yourself.
+
+Either way, you need an [Adaption API key](/introduction/create-api-keys) (`pt_live_...`). API keys are bound to an organization, so no `X-Organization-Id` header is needed.
+
+This guide was tested with pi 1.5 and 1.10.
+
+## Install pi
+
+```sh
+curl -fsSL https://pi.dev/install.sh | sh
+```
+
+Or install it from npm, which requires Node.js 22.19 or newer:
+
+```sh
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+```
+
+## Install the Adaption Pi plugin
+
+The [Adaption Pi plugin](https://github.com/adaptionlabs/adaption-pi-plugin) adds an `adaption` model provider to pi.
+
+```sh
+pi install git:github.com/adaptionlabs/adaption-pi-plugin
+```
+
+Pi clones the package and adds it to `~/.pi/agent/settings.json`. It loads in every new session.
+
+To try the plugin for one session without installing it:
+
+```sh
+pi -e git:github.com/adaptionlabs/adaption-pi-plugin
+```
+
+### Sign in
+
+Start pi and run `/login`. Choose **Sign in with an API key**, then **Adaption**, and paste your key. Pi checks the key against Adaption and saves it in `~/.pi/agent/auth.json`.
+
+Or set the key in your environment instead:
+
+```bash
+export ADAPTION_API_KEY="pt_live_..."
+```
+
+A key saved with `/login` takes precedence over the environment variable. Run `/logout` to remove it.
+
+### Choose a model
+
+Run `/model` and choose an `adaption` entry, or start pi with one:
+
+```sh
+pi --model adaption/glm-5.2
+```
+
+The list shows the hosted models your key can use. Pi refreshes it from the Adaption API when an interactive session starts, so new models appear without updating the plugin. Press `Ctrl+S` in the picker to make the selection your default. (The hosted listing does not include inference stacks; see [Use an inference stack](#use-an-inference-stack) to add one in `models.json`.)
+
+For models that support thinking, add a level to the model ID or change it with `/thinking`:
+
+```sh
+pi --model adaption/glm-5.2:high
+```
+
+To send a one-off prompt:
+
+```sh
+pi --model adaption/glm-5.2 -p "Explain this repository to me."
+```
+
+See [Models](/inference-stacks/models) for pricing, context lengths, and input modalities.
+
+### Plugin configuration
+
+| Variable            | Default                                   | Use                                           |
+| ------------------- | ----------------------------------------- | --------------------------------------------- |
+| `ADAPTION_API_KEY`  | none                                      | API key, if you do not use `/login`           |
+| `ADAPTION_BASE_URL` | `https://api.prod.adaptionlabs.ai/api/v1` | Another Adaption environment, such as staging |
+
+### Update and remove
+
+```sh
+pi update git:github.com/adaptionlabs/adaption-pi-plugin
+pi remove git:github.com/adaptionlabs/adaption-pi-plugin
+```
+
+## Configure the provider manually
+
+Skip this section if you installed the plugin, unless you want to add an [inference stack](#use-an-inference-stack).
+
+### Export an API key
+
+1. [Sign in](https://adaptionlabs.ai/app/auth) to Adaption.
+2. Open [**Settings**](https://adaptionlabs.ai/app/settings), then [**API keys**](https://adaptionlabs.ai/app/settings?tab=api_keys).
+3. Create a key and copy it. You will not be able to view the key again.
+4. Export it as `ADAPTION_API_KEY` in the shell that starts pi:
+
+   ```bash
+   export ADAPTION_API_KEY="pt_live_..."
+   ```
+
+### Add the provider
+
+Create `~/.pi/agent/models.json`, or add the `adaption` entry to the file if it exists:
+
+```json title="~/.pi/agent/models.json"
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "adaption": {
+      "name": "Adaption",
+      "baseUrl": "https://api.prod.adaptionlabs.ai/api/v1",
+      "api": "openai-responses",
+      "apiKey": "$ADAPTION_API_KEY",
+      "models": [
+        { "id": "glm-5.2", "name": "GLM 5.2", "contextWindow": 786432 },
+        {
+          "id": "deepseek-v4.1-flash-1017",
+          "name": "DeepSeek V4.1 Flash",
+          "input": ["text", "image"],
+          "contextWindow": 1048576
+        }
+      ]
+    }
+  }
+}
+```
+
+- `api: "openai-responses"` makes pi call the Responses API.
+- `apiKey: "$ADAPTION_API_KEY"` reads the key from the environment when pi sends a request, so the key is never written to the file.
+- Each `id` is sent to Adaption as the `model`. Add one entry per model you want, using IDs from [Models](/inference-stacks/models). Set `input` to `["text", "image"]` for models that accept images, and `contextWindow` to the model's context length.
+
+Check that pi sees the models:
+
+```sh
+pi --list-models adaption
+```
+
+### Select a model
+
+Start pi with a model, or run `/model` in a session and choose an `adaption` entry:
+
+```sh
+pi --model adaption/glm-5.2
+```
+
+Pi reloads `models.json` each time you open `/model`, so edits apply without a restart.
+
+Model availability can vary by API key. To list the hosted models your key can use:
+
+```sh
+curl -s "https://api.prod.adaptionlabs.ai/api/v1/models?type=hosted" \
+  -H "Authorization: Bearer $ADAPTION_API_KEY"
+```
+
+### Use an inference stack
+
+An inference stack is a saved configuration of a model, tools, datasets, and memory. Its model ID is `stack/<slug>`, which Adaption shows on the stack's page and returns as `model_id` when you list stacks. Add it to `models`:
+
+```json
+{ "id": "stack/support-assistant", "name": "Support Assistant" }
+```
+
+Then select `adaption/stack/support-assistant`. See [Key concepts](/inference-stacks/key-concepts) for how a stack's model, tools, datasets, and memory apply to each request.
+
+## Optional: connect the MCP server
+
+The plugin and the manual provider supply models only. To let pi call Adaption's dataset and AutoScientist tools, add the [Adaption MCP server](/tools/mcp) as well:
+
+```sh
+pi mcp add adaption --url https://api.prod.adaptionlabs.ai/api/v1/mcp --bearer-token-env-var ADAPTION_API_KEY
+pi mcp list
+```
+
+This reads the key from `ADAPTION_API_KEY`, so export it even if you signed in with `/login`. `pi mcp list` shows `adaption: connected` with the tool count. In a running session, run `/reload` to pick up the server, then ask:
+
+> List my Adaption datasets.
+
+## Troubleshooting
+
+With the plugin:
+
+- **`Adaption rejected the API key`** during `/login`. The key is revoked or mistyped. Create a new key.
+- **`Saved API key for Adaption, but no default model is configured`.** The key was saved. Run `/model` to choose an Adaption model.
+- **No `adaption` models in `/model`.** Pi did not load the plugin, or no key is available. Check that the plugin is listed under **Extensions** when pi starts, then sign in with `/login` or set `ADAPTION_API_KEY`.
+- **A model you expect is missing.** The list comes from your key. Restart pi to refresh it; if the model is still missing, your key cannot use it.
+
+With the manual provider:
+
+- **`Model "adaption/<id>" not found`.** `models.json` has no entry with that `id`, or pi could not parse the file. Run `pi --list-models adaption` to see what pi loaded.
+- **`No API key found for adaption`.** `ADAPTION_API_KEY` is not set in the shell that started pi.
+- **`adaption API error (401): ... Invalid or revoked API key`.** The key was revoked or mistyped. Create a new key.
+- **`adaption API error (404): ... Model not found`.** The `id` is not a model your key can use. Check it against the `/models` listing above.
+
+Either way:
+
+- **A request returns `502` or `503`.** The model provider could not complete the request. Wait and retry; if it persists, check the model's status in the Adaption app.
+
+## Next steps
+
+- [Models](/inference-stacks/models): full list of hosted models, context lengths, and modalities.
+- [MCP](/tools/mcp): complete tool catalog and authentication options.

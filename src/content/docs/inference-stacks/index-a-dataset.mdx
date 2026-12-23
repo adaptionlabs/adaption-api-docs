@@ -1,0 +1,99 @@
+---
+title: Index a dataset for search
+description: Build a dataset's retrieval index with the Python SDK, poll it until it is ready, and search the dataset with file_search in the Responses API.
+---
+
+import { Callout } from "@stainless-api/docs/components";
+
+A dataset needs a retrieval index before [`file_search`](/inference-stacks/key-concepts#file-search) can search it. Indexing embeds the text of every row so the model can find the rows relevant to a query. You choose which columns hold that text.
+
+The examples assume you have [configured the Python SDK](/inference-stacks/quickstart). Indexing methods need Adaption Python SDK version 0.21.0 or later.
+
+## Start indexing
+
+Call `datasets.index` with the dataset's ID and the columns to search:
+
+```python
+from adaption import Adaption
+
+client = Adaption()
+
+index = client.datasets.index(
+    "DATASET_ID",
+    text_columns=["question", "answer"],
+)
+
+print(index.status)  # "running"
+```
+
+`text_columns` takes 1 to 32 column names. Each row's text is built from these columns in the order you list them. For most uploaded datasets, the columns are the headers of the uploaded file, even after adaptation. If you name a column that cannot be indexed, the request returns `400` and the message lists the columns that can.
+
+Indexing does not consume credits.
+
+## Wait for the index
+
+Indexing runs in the background. Poll `datasets.get_retrieval_index` until `status` is `succeeded` or `failed`:
+
+```python
+import time
+
+while True:
+    index = client.datasets.get_retrieval_index("DATASET_ID")
+    if index.status in ("succeeded", "failed"):
+        break
+    time.sleep(10)
+
+if index.status == "failed":
+    raise RuntimeError(f"Indexing failed: {index.error}")
+```
+
+`status` moves from `pending` to `running`, then to `succeeded` or `failed`. A failed index carries an `error` that explains why.
+
+## Search the dataset
+
+Once the index has `succeeded`, pass the dataset's ID in `file_search`:
+
+```python
+response = client.responses.create(
+    model="qwen3.5-397b",
+    input="What return window do we offer on electronics?",
+    tools=[{"type": "file_search", "dataset_ids": ["DATASET_ID"]}],
+)
+
+print(response.output_text)
+```
+
+The response cites the rows it uses. See [Search results in the response](/inference-stacks/key-concepts#search-results-in-the-response) for the items `file_search` adds.
+
+To search an indexed dataset by default on every request to a stack, attach the dataset to the stack from its page in [**Inference stacks**](https://adaptionlabs.ai/app/inference-stacks). Requests that omit `tools` search it automatically; if you pass `tools` to override the stack's defaults, include `{"type": "file_search"}` without `dataset_ids` to keep searching the stack's attached datasets.
+
+## One index per dataset
+
+A dataset has one retrieval index:
+
+- **Same columns** — calling `datasets.index` again with the same `text_columns` returns the existing index instead of starting another. Retrying is safe.
+- **Different columns** — the request returns `409`. Replacing or deleting an index is not supported.
+- **Failed index** — call `datasets.index` again, with the same or different columns, to rebuild it.
+
+<Callout variant="note">
+  If the dataset's data changes after it is indexed, `datasets.index` returns
+  `409`. Indexing the changed data is not supported yet.
+</Callout>
+
+## Access and errors
+
+The dataset must belong to the API key's organization. A dataset in another organization returns `404`.
+
+Indexing works with full-access API keys. A key created with an explicit scope list is refused.
+
+| Status | Cause                                                                                                                                                 |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `text_columns` is empty, has duplicates or blank names, or names a column that cannot be indexed. Or the dataset has no data that can be indexed yet. |
+| `404`  | The dataset was not found. From `get_retrieval_index`, also that the dataset has not been indexed.                                                    |
+| `409`  | The dataset is already indexed with different `text_columns`, or its data changed since it was indexed.                                               |
+| `429`  | A rate limit was reached. Wait for the time in the `Retry-After` header.                                                                              |
+| `503`  | Indexing could not be started. Retry the request.                                                                                                     |
+
+You can also index datasets from an AI assistant with the `index_dataset` and `get_dataset_retrieval_index` tools of the [Adaption MCP server](/tools/mcp#dataset-tools).
+
+See the [`datasets.index`](/api/python/resources/datasets/methods/index) and [`datasets.get_retrieval_index`](/api/python/resources/datasets/methods/get_retrieval_index) API reference for every field.

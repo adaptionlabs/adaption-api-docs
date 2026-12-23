@@ -20,11 +20,11 @@ A stack defines:
 
 ### Create and manage stacks
 
-Create and manage stacks from [**Inference stacks**](https://adaptionlabs.ai/app/inference-stacks) in the Adaption app. The API can call stacks but does not create or edit them.
+Create and manage stacks from [**Inference stacks**](https://adaptionlabs.ai/app/inference-stacks) in the Adaption app, or with the `stacks` methods of the API. See [Manage stacks](/inference-stacks/manage-stacks). The API does not attach datasets to a stack yet; attach them in the app.
 
 ### Call a stack
 
-Pass `stack:<slug>` as the model. The request uses the stack's model, tools, datasets, and memory setting:
+Pass the stack's model ID, `stack/<slug>`, as the model. The stack's page in the app shows it, and the API returns it as `model_id`. The request uses the stack's model, tools, datasets, and memory setting:
 
 ```python
 from adaption import Adaption
@@ -32,14 +32,14 @@ from adaption import Adaption
 client = Adaption()
 
 response = client.responses.create(
-    model="stack:support-assistant",
+    model="stack/support-assistant",
     input="Summarize this week's open escalations.",
 )
 ```
 
 <Callout variant="note">
-  A stack can be called only by the user who owns it, with an API key for the
-  stack's organization. The stack must also be active.
+  A stack can be called by any member of its organization, with an API key for
+  that organization. The stack must also be active.
 </Callout>
 
 ## Tools and connectors
@@ -78,14 +78,14 @@ client = Adaption()
 
 # Use only the Slack connector for this request
 response = client.responses.create(
-    model="stack:support-assistant",
+    model="stack/support-assistant",
     input="What did the team decide in #launch yesterday?",
     tools=[{"type": "mcp", "server_label": "slack"}],
 )
 
 # Disable all tools for this request
 response = client.responses.create(
-    model="stack:support-assistant",
+    model="stack/support-assistant",
     input="Draft a friendly greeting.",
     tools=[],
 )
@@ -115,7 +115,7 @@ For a stack, add `{"type": "file_search"}` to `tools` to search the stack's read
 
 ### Prepare a dataset for search
 
-A dataset must have a ready retrieval index before it can be searched. In the app, select the text columns to index. Indexing runs in the background, and the stack page shows its status.
+A dataset must have a ready retrieval index before it can be searched. Select the text columns to index in the app, or call `datasets.index` with `text_columns`. Indexing runs in the background; poll `datasets.get_retrieval_index` until its `status` is `succeeded`. See [Index a dataset for search](/inference-stacks/index-a-dataset).
 
 ### Search results in the response
 
@@ -256,7 +256,7 @@ from adaption import Adaption
 client = Adaption()
 
 response = client.responses.create(
-    model="stack:support-assistant",
+    model="stack/support-assistant",
     input="Which customers did I say to prioritize?",
     agentic_memory=True,
 )

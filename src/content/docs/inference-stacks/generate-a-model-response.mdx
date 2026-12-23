@@ -29,7 +29,7 @@ print(response.output_text)
 
 ### Use a stack
 
-Pass `stack:<slug>` as `model` to call one of your stacks. The request uses the stack's model, tools, datasets, and memory setting:
+Pass a stack's model ID, `stack/<slug>`, as `model` to call one of your stacks. The request uses the stack's model, tools, datasets, and memory setting:
 
 ```python
 from adaption import Adaption
@@ -37,7 +37,7 @@ from adaption import Adaption
 client = Adaption()
 
 response = client.responses.create(
-    model="stack:support-assistant",
+    model="stack/support-assistant",
     input="Summarize this week's open escalations.",
 )
 
@@ -245,13 +245,13 @@ client = Adaption()
 
 response = client.responses.create(
     model="qwen3.5-397b",
-    input="What transport protocols does the MCP specification support?",
+    input="What transport protocols does the MCP specification in modelcontextprotocol/modelcontextprotocol support?",
     tools=[
         {
             "type": "mcp",
             "server_label": "deepwiki",
             "server_url": "https://mcp.deepwiki.com/mcp",
-            "allowed_tools": ["ask_question"],
+            "allowed_tools": ["ask_wiki_question"],
             "require_approval": "never",
         }
     ],
@@ -288,7 +288,7 @@ tools: list[Any] = [
 history: list[Any] = [
     {
         "role": "user",
-        "content": "What does the MCP specification say about auth?",
+        "content": "What does the MCP specification in modelcontextprotocol/modelcontextprotocol say about auth?",
     },
 ]
 
@@ -321,7 +321,7 @@ print(final.output_text)
 
 Hosted tools run on Adaption and need no connector setup.
 
-Use `file_search` to ground answers in your authorized, indexed datasets:
+Use `file_search` to ground answers in your authorized, [indexed datasets](/inference-stacks/index-a-dataset):
 
 ```python
 from adaption import Adaption

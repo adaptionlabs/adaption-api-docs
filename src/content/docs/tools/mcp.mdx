@@ -1,11 +1,11 @@
 ---
 title: MCP
-description: Connect an MCP client to Adaption and use tools for datasets, synthetic data generation, and model training.
+description: Connect an MCP client to Adaption and use tools for datasets, synthetic data generation, model training, and inference stacks.
 ---
 
 import { Accordion } from "@stainless-api/docs/components";
 
-The Adaption Model Context Protocol (MCP) server lets AI assistants work with your Adaption datasets and AutoScientist runs. It is a hosted server, so there is nothing to deploy locally.
+The Adaption Model Context Protocol (MCP) server lets AI assistants work with your Adaption datasets, AutoScientist runs, and inference stacks. It is a hosted server, so there is nothing to deploy locally.
 
 ## Connect your client
 
@@ -139,7 +139,7 @@ You sign in with your Adaption account in the browser and choose the organizatio
     Alongside the MCP connection, the plugin supplies the same three workflow
     skills: `adaption-dataset`, `adaption-invent`, and `adaption-training`.
 
-    [Read the ChatGPT and Codex plugin guide](/tools/codex-plugin).
+    [Read the ChatGPT and Codex guide](/tools/codex).
 
   </Accordion>
   <Accordion>
@@ -218,12 +218,12 @@ Replace `YOUR_ADAPTION_API_KEY` with your key. Do not commit a configuration fil
 
 ## Authentication and permissions
 
-When you sign in with OAuth, you choose one Adaption organization. The client sees only that organization's datasets and AutoScientist runs.
+When you sign in with OAuth, you choose one Adaption organization. The client sees only that organization's datasets, AutoScientist runs, and stacks.
 
 The client is granted two scopes:
 
-- `adaption-mcp:read` — List and read datasets, evaluations, export links, models, and AutoScientist runs.
-- `adaption-mcp:write` — Import and combine datasets and launch adaptation, augmentation, translation, localization, generation, and training. Includes `adaption-mcp:read`.
+- `adaption-mcp:read` — List and read datasets, evaluations, export links, retrieval indexes, models, AutoScientist runs, and stacks.
+- `adaption-mcp:write` — Import, combine, and index datasets, launch adaptation, augmentation, translation, localization, generation, and training, and create, update, and delete stacks. Includes `adaption-mcp:read`.
 
 Access tokens expire after one hour, and the client refreshes them without asking you. After 30 days without use, sign in again. To switch organizations, sign in again from your client and choose the other organization.
 
@@ -244,6 +244,8 @@ API keys created in **Settings → API keys** have full access, including the MC
 - `translate_dataset` — Translate sampled rows into target languages.
 - `localize_dataset` — Localize sampled rows for country and language pairs.
 - `combine_datasets` — Combine compatible datasets.
+- `index_dataset` — Index a dataset's text columns so `file_search` can search it. Calling it again with the same columns returns the existing index.
+- `get_dataset_retrieval_index` — Check a dataset's retrieval index until its status is `succeeded`. See [Index a dataset for search](/inference-stacks/index-a-dataset).
 
 ## Invent tools
 
@@ -257,6 +259,17 @@ API keys created in **Settings → API keys** have full access, including the MC
 - `get_autoscientist_run` — Check one run's status and results.
 - `recommend_autoscientist_hyperparameters` — Get a recommended model and training configuration.
 - `create_autoscientist_run` — Launch an AutoScientist training run. Accepts an optional `voucher` discount code.
+
+## Stack tools
+
+- `list_stacks` — List the stacks in your organization, newest first.
+- `get_stack` — Get one stack's model ID, status, model, tools, and settings.
+- `list_stack_models` — List the models you can build a stack on, with their price per million tokens.
+- `create_stack` — Create a stack on a hosted model.
+- `update_stack` — Change a stack's name, model, tools, settings, or status. Renaming a stack changes its model ID.
+- `delete_stack` — Delete a stack permanently. Requests to its model ID fail afterwards.
+
+Setting up a stack is free; requests to it are billed per token by its model. See [Manage stacks](/inference-stacks/manage-stacks) for how stacks behave.
 
 ## Operations that consume credits
 
@@ -286,7 +299,7 @@ Request an estimate with `estimate: true` and review it before launching. These 
 
 - [Install the Cursor plugin](/tools/cursor-plugin)
 - [Install the Claude plugin](/tools/claude-plugin)
-- [Install the ChatGPT and Codex plugin](/tools/codex-plugin)
+- [Install the ChatGPT and Codex plugin](/tools/codex)
 - [Install the Hermes plugin](/tools/hermes-plugin)
 
 ## Where Adaption is listed
