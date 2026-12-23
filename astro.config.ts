@@ -217,6 +217,7 @@ export default defineConfig({
             "tools/kilo-code",
             "tools/opencode",
             "tools/pi",
+            "tools/other-coding-agents",
             "oauth",
           ],
         },
