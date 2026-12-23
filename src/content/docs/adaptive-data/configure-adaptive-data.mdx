@@ -139,7 +139,7 @@ print(f"Run started: {run.run_id}")
 
 Passing any of `translate`, `localize` or `expand` sets the whole selection for the run: a field you leave out is turned off, including one chosen in the app. With none of them, the run uses the selection saved on the dataset.
 
-The rows Expand adds are adapted together with your own rows. Translation and localization apply only to your own rows. Each Expand block costs 1 credit per 100 rows, rounded up, on top of the adaptation. Set at least one count above `0`; each is capped at `100,000`. Expand returns `400` when it is not enabled for your organization or when the dataset has image context.
+The rows Expand adds are adapted together with your own rows. Translation and localization apply only to your own rows. Each Expand block costs 1 credit per 100 rows, rounded up, on top of the adaptation. Set at least one count above `0`; each is capped at `25,000`. Expand returns `400` when it is not enabled for your organization or when the dataset has image context.
 
 `language_expansion` is deprecated. It holds one language mode at a time and cannot be combined with these fields. Requests that already use it keep working.
 
