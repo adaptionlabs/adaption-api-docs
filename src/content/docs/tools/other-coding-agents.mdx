@@ -165,7 +165,7 @@ Then, in T3 Code:
 4. Under **Add custom model**, add each model ID you want in the picker.
 5. Refresh providers, or restart T3 Code.
 
-The key goes in `ANTHROPIC_AUTH_TOKEN`, not `ANTHROPIC_API_KEY`. The `ANTHROPIC_DEFAULT_*_MODEL` variables replace the model tiers Claude Code uses for background work, so every request stays on Adaption. Claude Code may warn that it doesn't recognize the model and assumes a 1M-token context window; the warning is harmless.
+The key goes in `ANTHROPIC_AUTH_TOKEN`, not `ANTHROPIC_API_KEY`. The `ANTHROPIC_DEFAULT_*_MODEL` variables replace the model tiers Claude Code uses for background work, so every request stays on Adaption. Claude Code warns that it doesn't recognize the model and assumes a 1M-token context window. Models with a smaller window, such as `glm-5.2` (786,432 tokens), would fill up before Claude compacts, so set **Auto-compact after** in the instance settings to the model's context length.
 
 ## Zed
 
