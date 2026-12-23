@@ -41,6 +41,28 @@ Context length is the maximum combined number of input and output tokens support
 
 To send images to a model that supports them, see [Send image inputs](/inference-stacks/generate-a-model-response#send-image-inputs).
 
+## Reasoning
+
+All hosted models can reason before they answer. Set the level with `reasoning.effort` in the Responses API or `reasoning_effort` in Chat Completions. Both accept `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`, but each model supports its own set:
+
+| Model ID                           | Default | Supported levels                     | Other levels                                                              |
+| ---------------------------------- | ------- | ------------------------------------ | ------------------------------------------------------------------------- |
+| `gemma-4-31b-it`                   | Off     | `none` (off) or any other level (on) | —                                                                         |
+| `gemma-4-26b-a4b-it`               | Off     | `none` (off) or any other level (on) | —                                                                         |
+| `qwen3.5-397b`                     | On      | `none` (off) or any other level (on) | —                                                                         |
+| `nemotron-SEA-LION-v4.8-120b-a12b` | On      | `none` (off) or any other level (on) | —                                                                         |
+| `qwen-SEA-LION-v5-397b-a17b-plus`  | On      | `none` (off) or any other level (on) | —                                                                         |
+| `glm-5.2`                          | `max`   | `none`, `high`, `max`                | Treated as `max`                                                          |
+| `glm-5.3-flash`                    | `max`   | `low`, `high`, `max`                 | `none` is not supported. Others are treated as `max`                      |
+| `qwen4-35b-a3b`                    | `high`  | `none`, `low`, `high`, `xhigh`       | Return a `400` error                                                      |
+| `deepseek-v4.1-flash-1017`         | `high`  | `none`, `low`, `high`, `max`         | `xhigh` is treated as `high`. `minimal` and `medium` return a `400` error |
+
+For models that are only on or off, the level does not change how much the model reasons.
+
+`glm-5.3-flash` always reasons. Do not send `none` to it, because the reasoning can then appear in the answer. Use `low` for the shortest reasoning.
+
+See [Control reasoning](/inference-stacks/generate-a-model-response#control-reasoning) for examples.
+
 ## Call a model or stack
 
 Pass a model ID as `model` to call a hosted model directly. To call an inference stack, use `stack:<slug>`. The stack supplies its configured model, tools, datasets, and memory setting.
