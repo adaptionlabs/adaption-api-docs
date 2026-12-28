@@ -29,13 +29,11 @@ Prices are in credits per 1 million tokens, rounded up to two significant digits
 
 Hosted model calls are limited by requests per minute (RPM) and tokens per minute (TPM). Limits depend on your organization's plan and apply to Responses API and chat completions calls, including [inference stacks](/inference-stacks/manage-stacks).
 
-| Plan       | RPM    | TPM    |
-| ---------- | -----: | -----: |
-| Free       |    TBD |    TBD |
-| Builder    |    TBD |    TBD |
-| Enterprise | Custom | Custom |
-
-Builder has 2x the rate limits of Free. Enterprise rate limits are custom.
+| Plan       | Requests/min | Tokens/min |
+| ---------- | -----------: | ---------: |
+| Free       |           25 |    250,000 |
+| Builder    |           50 |  1,000,000 |
+| Enterprise |       Custom |     Custom |
 
 If a request exceeds a limit, the API returns `429`. Wait for the time in the `Retry-After` header, then retry.
 
