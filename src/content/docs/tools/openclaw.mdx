@@ -212,7 +212,7 @@ API keys created in **Settings → API keys** have full access, including the MC
 
 ## Check that it works
 
-Check the MCP connection. `--probe` opens a live connection to confirm that the server responds and authenticates:
+Check the MCP connection. `--probe` opens a live connection to confirm that the server responds and authenticates. OpenClaw only probes while the Gateway is stopped, so if it runs as a service, run `openclaw gateway stop` first and `openclaw gateway start` afterwards:
 
 ```sh
 openclaw mcp doctor adaption --probe
