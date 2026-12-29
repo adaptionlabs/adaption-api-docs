@@ -75,7 +75,7 @@ If the timeout passes first (one hour by default), it raises `DatasetTimeout`. T
 
 [`datasets.download`](/api/python/resources/datasets/methods/download) returns CSV (the default), JSON, JSON Lines, or Parquet. Parquet arrives as a `.tar.gz` archive of Parquet files. See [Download the adapted dataset](/adaptive-data-quickstart#download-the-adapted-dataset).
 
-Publishing to Hugging Face, Kaggle, or Google Sheets is available only in the app. See [Export to Hugging Face, Kaggle, or Google Sheets](/adaptive-data/invent-a-dataset#export-to-hugging-face-kaggle-or-google-sheets).
+Publishing to Hugging Face, Kaggle, or Google Sheets uses the account you connected in the app. Start it from the app or with `POST /api/v1/datasets/{dataset_id}/publish` (MCP: `publish_dataset`). Uploads are public unless you set `target_spec.private` to `true`. Then read the URL with [`datasets.get_export_links`](/api/python/resources/datasets/methods/get_export_links). See [Export to Hugging Face, Kaggle, or Google Sheets](/adaptive-data/invent-a-dataset#export-to-hugging-face-kaggle-or-google-sheets).
 
 ## What is Blueprint?
 
