@@ -170,7 +170,7 @@ For example, here are four rows from the `localize` call above, in file order. E
 | What do bees make?                             | `original`         | `original`             | `847c6b29-0287-4f8a-9f6b-5b7ed555d21b` |
 | ¿De qué color es el cielo en un día despejado? | `Spanish (Mexico)` | `es-Latn-MX`           | `48b7feb6-0c31-4402-9078-81932756debb` |
 
-Rows in a group are not guaranteed to be adjacent in the file. Pivot on `translation_join_id` to put each source row next to its variants, for example to build parallel text or to keep a row and its translations in the same train or evaluation split:
+Rows in a group are not guaranteed to be adjacent in the file. Pivot on `translation_join_id` to put each source row next to its variants, for example to build parallel text or to keep a row and its translations in the same train or evaluation split. The example uses pandas, which is not installed with the SDK, so run `pip install pandas` first:
 
 ```python
 import pandas as pd
