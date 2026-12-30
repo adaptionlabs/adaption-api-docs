@@ -166,7 +166,7 @@ if not run.download_available:
     raise RuntimeError("The checkpoint is not available for download")
 
 with client.autoscientist.with_streaming_response.download(run.id) as response:
-    response.stream_to_file("best-checkpoint.tgz")
+    response.stream_to_file("best-checkpoint.tar.zst")
 ```
 
 The archive contains the checkpoint from the best iteration, not necessarily the last iteration. See the [`create` reference](/api/python/resources/autoscientist/methods/create) for all run parameters and the [`get` reference](/api/python/resources/autoscientist/methods/get) for response fields.
