@@ -207,6 +207,13 @@ ae0e0cd4-672f-4fda-afd4-52597412ca94                 ¿Cuál es la capital de Fr
 
 `translation_join_id` carries through [`datasets.combine`](/adaptive-data/combine-datasets): rows that came from a translated or localized dataset keep their value, and rows from other sources have none.
 
+### Localization tips for structured tasks
+
+When you localize a raw (non-adapted) dataset, localized text is written to `original_prompt` and `original_completion` (not `enhanced_prompt` or `enhanced_completion`). For classification or structured-output datasets:
+
+- **Localize bare inputs:** If your training prompt wraps a short user utterance inside a long English instruction template, localize the bare utterances and re-apply the template afterward so target locales do not leave the utterance in English.
+- **Restore fixed output labels:** `localize` translates both prompts and completions. If completions are canonical enum labels (such as `play_music`), map them back from the `original` row via `translation_join_id` (pass `keep_default_na=False` in pandas if empty strings or `"None"` are valid labels).
+
 For recipes, preference pairs, row limits, and brand controls on an adaptation run, see [Configure Adaptive Data](/adaptive-data/configure-adaptive-data).
 
 The methods on this page each write a new dataset and leave the source unchanged. `datasets.adapt` also accepts `translate`, `localize` and `expand`, which add rows inside its own adaptation run without creating a new dataset. See [Add rows and languages to a run](/adaptive-data/configure-adaptive-data#add-rows-and-languages-to-a-run).
