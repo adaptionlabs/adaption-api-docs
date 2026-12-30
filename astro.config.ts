@@ -1,9 +1,16 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import { generateAPIReferenceItems, stainlessDocs } from "@stainless-api/docs";
 import tailwindcss from "@tailwindcss/vite";
+import rehypeExternalLinks from "rehype-external-links";
+import llmsFullTxt from "./src/integrations/llms-full";
 
 const srcDir = fileURLToPath(new URL("./src", import.meta.url));
+
+const vercelRedirects: { source: string; destination: string }[] = JSON.parse(
+  readFileSync(new URL("./vercel.json", import.meta.url), "utf8"),
+).redirects;
 
 // The API reference used to be fetched from the Stainless API on every build.
 // That API is retired, so the spec and the config live in `spec/` and ship with
@@ -20,6 +27,19 @@ process.env.STAINLESS_CONFIG_PATH ??= fileURLToPath(
 export default defineConfig({
   // Canonical origin. The sitemap integration skips itself without this.
   site: "https://docs.adaptionlabs.ai",
+  markdown: {
+    rehypePlugins: [
+      [
+        rehypeExternalLinks,
+        {
+          target: "_blank",
+          rel: ["noopener", "noreferrer"],
+          test: (element) =>
+            !Object.hasOwn(element.properties ?? {}, "dataSameTab"),
+        },
+      ],
+    ],
+  },
   vite: {
     plugins: [tailwindcss()],
     resolve: {
@@ -28,29 +48,18 @@ export default defineConfig({
       },
     },
   },
-  redirects: {
-    // The /guides/* set was superseded by the Adaptive Data and AutoScientist
-    // sections. Keep inbound and indexed links pointed at their replacements.
-    "/guides/supported-models": "/autoscientist/supported-models",
-    "/guides/adaptive-data": "/adaptive-data/overview",
-    "/guides/column-selection": "/adaptive-data/select-columns",
-    "/guides/universal-prompts": "/adaptive-data/select-columns",
-    "/guides/multimodal-context": "/adaptive-data/select-columns",
-    "/guides/applying-preferences": "/adaptive-data/configure-adaptive-data",
-    "/guides/safety-and-length-constraints":
-      "/adaptive-data/configure-adaptive-data",
-    "/guides/mitigating-hallucinations":
-      "/adaptive-data/configure-adaptive-data",
-    "/guides/reasoning-traces": "/adaptive-data/configure-adaptive-data",
-    "/guides/processing-large-datasets":
-      "/adaptive-data/configure-adaptive-data",
-    "/guides/evaluating-dataset-quality":
-      "/adaptive-data/evaluate-dataset-quality",
-    "/guides/autoscientist": "/autoscientist/overview",
-    "/guides/autoscientist-api": "/autoscientist/running-autoscientist",
-    "/guides/processing-unstructured-documents":
-      "/tutorials/processing-unstructured-documents",
-  },
+  // The /guides/* set was superseded by the Adaptive Data and AutoScientist
+  // sections; the redirects keep inbound and indexed links pointed at their
+  // replacements. They live in vercel.json because that is what production
+  // serves: @stainless-api/docs turns off Astro's redirect pages at build time
+  // and writes them to _stainless/redirects.json, which only Stainless hosting
+  // reads. Reading the same file here keeps `pnpm dev` in step.
+  redirects: Object.fromEntries(
+    vercelRedirects.map(({ source, destination }) => [
+      source.replace("{/}?", ""),
+      destination,
+    ]),
+  ),
   integrations: [
     stainlessDocs({
       logo: {
@@ -69,6 +78,7 @@ export default defineConfig({
         },
       },
       title: "Adaption",
+      favicon: "/favicon.ico",
       customCss: ["./theme.css"],
       editLink: {
         baseUrl: "https://github.com/adaptionlabs/adaption-api-docs/edit/main/",
@@ -126,6 +136,10 @@ export default defineConfig({
           {
             label: "Login",
             link: "https://adaptionlabs.ai/app/auth",
+            attrs: {
+              target: "_blank",
+              rel: "noopener noreferrer",
+            },
           },
         ],
       },
@@ -140,6 +154,18 @@ export default defineConfig({
           ],
         },
         {
+          label: "Inference Stacks",
+          items: [
+            "inference-stacks/quickstart",
+            "inference-stacks/key-concepts",
+            "inference-stacks/manage-stacks",
+            "inference-stacks/generate-a-model-response",
+            "inference-stacks/index-a-dataset",
+            "inference-stacks/models",
+            "inference-stacks/connectors",
+          ],
+        },
+        {
           label: "Adaptive Data",
           items: [
             "adaptive-data/overview",
@@ -147,6 +173,7 @@ export default defineConfig({
             "adaptive-data/invent-a-dataset",
             "adaptive-data/select-columns",
             "adaptive-data/expand-data",
+            "adaptive-data/extend-trajectories",
             "adaptive-data/configure-adaptive-data",
             "adaptive-data/evaluate-dataset-quality",
             "adaptive-data/combine-datasets",
@@ -158,6 +185,7 @@ export default defineConfig({
             "autoscientist/overview",
             "autoscientist/data-augmentation",
             "autoscientist/running-autoscientist",
+            "autoscientist/train-from-your-checkpoint",
             "autoscientist/interpreting-results",
             "autoscientist/download-the-model",
             "autoscientist/run-on-non-adapted-data",
@@ -166,16 +194,32 @@ export default defineConfig({
           ],
         },
         {
-          label: "Tutorials",
+          label: "Runbooks",
           items: [
-            "tutorials/adaptive-data-app-walkthrough",
-            "tutorials/processing-unstructured-documents",
-            "tutorials/autoscientist-app-walkthrough",
+            "runbooks/overview",
+            "runbooks/invent-a-dataset",
+            "runbooks/expand-a-dataset",
+            "runbooks/extend-trajectories",
+            "runbooks/train-with-autoscientist",
+            "runbooks/adaptive-data-app-walkthrough",
+            "runbooks/processing-unstructured-documents",
+            "runbooks/autoscientist-app-walkthrough",
           ],
         },
         {
           label: "Tools",
-          items: ["tools/mcp", "tools/cursor-plugin", "tools/claude-plugin"],
+          items: [
+            "tools/mcp",
+            "tools/cursor-plugin",
+            "tools/claude-plugin",
+            "tools/codex",
+            "tools/hermes-plugin",
+            "tools/kilo-code",
+            "tools/opencode",
+            "tools/pi",
+            "tools/other-coding-agents",
+            "oauth",
+          ],
         },
         {
           label: "Resources",
@@ -236,6 +280,7 @@ export default defineConfig({
       ],
       experimental: {
         starlightCompat: {
+          routeMiddleware: "./src/route-data.ts",
           components: {
             PageTitle: "./src/components/PageTitle/PageTitle.astro",
             Pagination: "./src/components/Pagination/Pagination.astro",
@@ -243,5 +288,8 @@ export default defineConfig({
         },
       },
     }),
+    // After stainlessDocs(): it reads the llms.txt and index.md files that
+    // stainlessDocs() writes.
+    llmsFullTxt(),
   ],
 });

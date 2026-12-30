@@ -1,6 +1,202 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/v1/chat/completions": {
+      "post": {
+        "description": "OpenAI-compatible Chat Completions. Supports streaming, function tools, structured output, and image and file input.",
+        "operationId": "ChatCompletionsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChatCompletionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The completion, or with `stream: true` a stream of server-sent events, each a `chat.completion.chunk`, ending with `data: [DONE]`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionChunkDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid, or the model rejected it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The organization has no credits left.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key may not use this model or endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The model, or the endpoint, is not available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request is too large for the model.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was reached. See the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The model provider did not return a valid completion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The model provider timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletionErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a chat completion",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/tools": {
+      "get": {
+        "description": "Lists the tools the orchestrator can run inside a turn, each annotated with whether this caller can use it. Tools the caller cannot use are returned with a reason rather than hidden.",
+        "operationId": "ToolsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListToolsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List host-side tools",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
     "/api/v1/datasets/upload/initiate": {
       "post": {
         "operationId": "DatasetController_initiateUpload",
@@ -133,7 +329,7 @@
     },
     "/api/v1/datasets": {
       "post": {
-        "description": "Unified ingest endpoint. Pass source.url to start an async import — the provider is inferred from the URL host (HuggingFace, Kaggle, or Google Sheets). Omit it to get upload instructions for a presigned S3 PUT. Adapt the result with [POST /datasets/{dataset_id}/run](/api/python/resources/datasets/methods/run), or send it straight to training with [POST /autoscientist](/api/python/resources/autoscientist/methods/create) when it already holds prompt and completion columns.",
+        "description": "Unified ingest endpoint. Pass source.url to start an async import — the provider is inferred from the URL host (HuggingFace, Kaggle, Google Sheets, or one public S3 or Cloud Storage object ending in .csv, .json, .jsonl, or .parquet). Omit it to get upload instructions for a presigned S3 PUT. Adapt the result with [POST /datasets/{dataset_id}/adapt](/api/python/resources/datasets/methods/adapt), or send it straight to training with [POST /autoscientist](/api/python/resources/autoscientist/methods/create) when it already holds prompt and completion columns.",
         "operationId": "DatasetController_createDatasetPublic",
         "parameters": [],
         "requestBody": {
@@ -158,7 +354,7 @@
             }
           }
         },
-        "summary": "Create a dataset from file upload, HuggingFace, Kaggle, or Google Sheets",
+        "summary": "Create a dataset from file upload, HuggingFace, Kaggle, Google Sheets, or a public S3 or Cloud Storage object",
         "tags": [
           "Dataset"
         ]
@@ -188,7 +384,7 @@
             "name": "status",
             "required": false,
             "in": "query",
-            "description": "Filter by status: pending | running | succeeded | failed",
+            "description": "Filter by status. Omit or leave empty for no status filter. Cursor list: pending | running | awaiting_input | succeeded | failed. Offset list (page/perPage): failed | in_progress (or inprogress) | complete, or a legacy exact dataset status. complete is status ready.",
             "schema": {
               "type": "string"
             }
@@ -197,7 +393,7 @@
             "name": "q",
             "required": false,
             "in": "query",
-            "description": "Search by dataset name (case-insensitive contains).",
+            "description": "Case-insensitive search. A dataset matches when the text is in its name or its description.",
             "schema": {
               "type": "string"
             }
@@ -246,6 +442,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Filter by how the dataset was created: original | combined | augmented | invented. Omit or leave empty for no type filter.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -268,7 +473,7 @@
     },
     "/api/v1/datasets/{dataset_id}/upload/complete": {
       "post": {
-        "description": "File uploads only. Call after uploading bytes to the presigned URL from POST /datasets. Verifies the file exists in S3, then triggers the preprocessing pipeline.",
+        "description": "File uploads only. Call after uploading bytes to the presigned URL from POST /datasets. Verifies the file exists in S3, then triggers the preprocessing pipeline. TXT files are converted to rows here. Documents (pdf, docx, pptx, xlsx, html, or a zip holding them) are not: the dataset then reports `awaiting_input` until POST /datasets/{dataset_id}/launch-preprocessing extracts them.",
         "operationId": "DatasetController_completeUploadById",
         "parameters": [
           {
@@ -500,9 +705,118 @@
         ]
       }
     },
+    "/api/v1/datasets/{dataset_id}/preprocessing-credits": {
+      "get": {
+        "description": "Quotes the credits that extracting a document dataset (pdf, docx, pptx, xlsx, html, or a zip of them) will reserve, from the page count of each document. Pass the same `pages_to_process` or `documents_to_process` you intend to launch with. Page counting runs in the background after upload, so `isFinal: false` means the quote is still partial — poll until it is true. Start extraction with POST /datasets/{dataset_id}/launch-preprocessing.",
+        "operationId": "DatasetController_getPreprocessingCredits",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pages_to_process",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of pages to process. Documents are included until this budget is reached. If omitted, all pages are processed.",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "documents_to_process",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of documents to process. If omitted, all documents are processed.",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreprocessingCreditsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a document dataset, or both pages_to_process and documents_to_process were set."
+          }
+        },
+        "summary": "Estimate credit cost for document preprocessing",
+        "tags": [
+          "Dataset"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/launch-preprocessing": {
+      "post": {
+        "description": "Extracts the text, tables and figures of an uploaded document dataset (pdf, docx, pptx, xlsx, html, or a zip of them) into rows. After the upload completes, such a dataset reports `awaiting_input` until this is called. Reserves credits from the page count of the selected documents — quote them first with GET /datasets/{dataset_id}/preprocessing-credits — then starts extraction. Poll GET /datasets/{dataset_id}/status: it reports `pending` while extracting and `awaiting_input` once the rows are ready, at which point call POST /datasets/{dataset_id}/adapt.",
+        "operationId": "DatasetController_launchPreprocessing",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LaunchPreprocessingBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaunchPreprocessingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a document dataset, or both pages_to_process and documents_to_process were set."
+          },
+          "402": {
+            "description": "Insufficient credits"
+          },
+          "409": {
+            "description": "Preprocessing was already launched for this dataset, or its upload has not completed."
+          },
+          "503": {
+            "description": "The page count of a document could not be read yet. Retry shortly."
+          }
+        },
+        "summary": "Launch document preprocessing",
+        "tags": [
+          "Dataset"
+        ]
+      }
+    },
     "/api/v1/datasets/{dataset_id}/augment": {
       "post": {
-        "description": "Retrieves additional rows matching this dataset and returns them as a new dataset, leaving this one unchanged. The new dataset carries this dataset’s rows alongside the retrieved ones, so it can be trained on or downloaded directly. Poll GET /datasets/{dataset_id}/status on the returned id until it reaches `succeeded`. Set estimate=true to price the request without starting a run.",
+        "description": "Retrieves additional rows matching this dataset and returns them as a new dataset, leaving this one unchanged. The new dataset carries this dataset’s rows alongside the retrieved ones, so it can be trained on or downloaded directly. Omit both row counts to receive the recommended fill and its cost as a quote; a run needs explicit row counts, or fill_to_recommended=true to fill any count you leave out with its recommended value. Poll GET /datasets/{dataset_id}/status on the returned id until it reaches `succeeded`. Set estimate=true to price the request without starting a run.",
         "operationId": "DatasetController_augmentDataset",
         "parameters": [
           {
@@ -536,7 +850,14 @@
             }
           },
           "400": {
-            "description": "Validation failed: no rows requested, the dataset contains images (the pool is text-only), or its topic mix cannot be determined."
+            "description": "Validation failed: the recommended fill has nothing to add, the dataset contains images (the pool is text-only), or its topic mix cannot be determined (domain_rows / general_rows only). A request that named no row counts also gets 400, with the recommended fill and its cost as a quote in the body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicAugmentQuoteErrorDto"
+                }
+              }
+            }
           },
           "402": {
             "description": "Insufficient credits"
@@ -689,7 +1010,7 @@
             }
           },
           "400": {
-            "description": "Validation failed: column_mapping shape error, or language_expansion validation failure (shape mismatch, unknown ISO 639-1 code, or unsupported country/language pair)."
+            "description": "Validation failed: column_mapping shape error; a translate, localize or language_expansion failure (unknown ISO 639-1 code, unsupported country/language pair, or a malformed spec); an expand that adds no rows or that this dataset cannot run; or language_expansion combined with translate, localize or expand."
           },
           "402": {
             "description": "Insufficient credits"
@@ -741,7 +1062,7 @@
             }
           },
           "400": {
-            "description": "Validation failed: column_mapping shape error, or language_expansion validation failure (shape mismatch, unknown ISO 639-1 code, or unsupported country/language pair)."
+            "description": "Validation failed: column_mapping shape error; a translate, localize or language_expansion failure (unknown ISO 639-1 code, unsupported country/language pair, or a malformed spec); an expand that adds no rows or that this dataset cannot run; or language_expansion combined with translate, localize or expand."
           },
           "402": {
             "description": "Insufficient credits"
@@ -751,6 +1072,60 @@
           }
         },
         "summary": "Adapt a dataset (deprecated)",
+        "tags": [
+          "Dataset"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/extend-trajectories": {
+      "post": {
+        "description": "For each row's conversation, generates the user's next message: a single question or request that can only be answered correctly by remembering details from earlier in the conversation, written in the conversation's language. No completion is generated for it. Each request creates a new dataset for the result, returned as `dataset_id`; the dataset in the path is left unchanged. Poll GET /datasets/{dataset_id}/status and download from GET /datasets/{dataset_id}/download with the new id. If the dataset has been adapted (POST /datasets/{dataset_id}/adapt finished), the extension builds on its adapted download: `column_mapping` names columns of that download, so `column_mapping.completion` can be `enhanced_completion`, and the result keeps the adapted columns next to `extended_prompt`. Only `prompt` + `completion` applies there, since adapt splits a chat column into `original_prompt` and `original_completion`. Otherwise the extension reads the uploaded file, with one of two mappings. `column_mapping.chat`: a column of `{\"role\", \"content\"}` turns (or a JSON string of that list), ending on the assistant's reply. Or `column_mapping.prompt` with `column_mapping.completion`: the conversation up to the user's last turn (a turn list, or a plain string), plus the final reply as plain text. Each row of the result carries the conversation (split as for /adapt) plus an `extended_prompt` column. `context`, `universal_prompt` and `image` mappings are not currently supported. Credits and status polling behave as for /adapt; an `idempotency_key` replays the extension it first created, returning its `dataset_id` and `run_id` with zero estimates, since the replay starts and charges nothing (as for /translate). Set estimate=true to validate and get a cost quote without starting a run.",
+        "operationId": "DatasetController_extendTrajectories",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicExtendTrajectoriesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicExtendTrajectoriesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed: `column_mapping` must be `chat` alone, or `prompt` with `completion`, naming columns the input has (an adapted dataset takes `prompt` + `completion` only). Any other `column_mapping` field (such as `context`, `universal_prompt` or `image`) is not currently supported. Also returned for datasets this endpoint cannot read: another extension, a combined, invented, augmented, translated or localized dataset, or one adapted into preference pairs, from a universal prompt, or with images."
+          },
+          "402": {
+            "description": "Insufficient credits"
+          },
+          "409": {
+            "description": "Conflict — dataset is launching or still importing, row_count is not yet available, or another request holds this idempotency_key. Poll GET /datasets/{dataset_id}/status until row_count is populated."
+          },
+          "422": {
+            "description": "Estimate without `column_mapping` on a dataset that has not been adapted and whose saved mapping is neither a chat column nor a prompt + completion pair."
+          }
+        },
+        "summary": "Extend trajectories with a next user turn (or estimate cost)",
         "tags": [
           "Dataset"
         ]
@@ -963,9 +1338,225 @@
         ]
       }
     },
+    "/api/v1/datasets/{dataset_id}/custom-evals": {
+      "post": {
+        "operationId": "CustomEvalController_create",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomEvalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomEvalResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The judge prompt failed rubric validation (`code: invalid_judge_prompt`, with per-issue feedback), or the request body is invalid or the dataset is not ready (generic error).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidJudgePromptErrorDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PublicApiErrorDto"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start a custom-rubric evaluation for an adapted dataset",
+        "tags": [
+          "datasets"
+        ]
+      },
+      "get": {
+        "operationId": "CustomEvalController_list",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomEvalListResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List custom-rubric evaluations for a dataset, newest first",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/custom-evals/{custom_eval_id}": {
+      "get": {
+        "operationId": "CustomEvalController_get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "custom_eval_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomEvalResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a single custom-rubric evaluation",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/retrieval-index": {
+      "post": {
+        "description": "Embeds the selected text columns of every row so the dataset can be searched. `text_columns` names the columns to search, in the order they are combined into each row’s text. Indexing runs in the background: poll GET /datasets/{dataset_id}/retrieval-index until `status` is `succeeded`, then pass the dataset id in `file_search.dataset_ids` on POST /responses. A dataset has one index. Repeating the request with the same `text_columns` returns the existing index instead of starting another, and different columns return 409. Once an index has `failed`, POST again, with the same or different `text_columns`, to rebuild it.",
+        "operationId": "RetrievalIndexController_create",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRetrievalIndexDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetrievalIndexResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed: `text_columns` is empty, has duplicates or blank names, or names a column that cannot be indexed (the message lists the columns that can); or the dataset has no data that can be indexed yet."
+          },
+          "404": {
+            "description": "Dataset not found."
+          },
+          "409": {
+            "description": "The dataset is already indexed with different `text_columns`, or its data changed since it was indexed. Replacing an index is not supported."
+          },
+          "429": {
+            "description": "A rate limit was reached. See the `Retry-After` header."
+          },
+          "503": {
+            "description": "Indexing could not be started. Retry the request."
+          }
+        },
+        "summary": "Index a dataset for retrieval",
+        "tags": [
+          "datasets"
+        ]
+      },
+      "get": {
+        "description": "Poll after POST /datasets/{dataset_id}/retrieval-index. Once `status` is `succeeded`, the dataset can be searched with `file_search` on POST /responses. A `failed` index carries an `error`; repeat the POST to retry it.",
+        "operationId": "RetrievalIndexController_get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetrievalIndexResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Dataset not found, or the dataset has not been indexed."
+          }
+        },
+        "summary": "Get the retrieval index status of a dataset",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
     "/api/v1/autoscientist": {
       "post": {
-        "description": "Starts an iterative AutoScientist loop on a dataset you own. The loop runs up to max_iterations training cycles, stopping early when target_win_rate is achieved. Omitted parameters are resolved to platform defaults for the selected model and returned in the response. Poll GET /autoscientist/{experiment_id} for status, then GET /autoscientist/{experiment_id}/download once it succeeds. The dataset must have finished processing: adapt it first with [POST /datasets/{dataset_id}/run](/api/python/resources/datasets/methods/run), or ingest it raw with [POST /datasets](/api/python/resources/datasets/methods/create) when it already holds prompt and completion columns.",
+        "description": "Starts an iterative AutoScientist loop on a dataset you own. The loop runs up to max_iterations training cycles, stopping early when target_win_rate is achieved. Omitted parameters are resolved to platform defaults for the selected model and returned in the response. Poll GET /autoscientist/{experiment_id} for status, then GET /autoscientist/{experiment_id}/download once it succeeds. The dataset must have finished processing: adapt it first with [POST /datasets/{dataset_id}/adapt](/api/python/resources/datasets/methods/adapt), or ingest it raw with [POST /datasets](/api/python/resources/datasets/methods/create) when it already holds prompt and completion columns.",
         "operationId": "AutoScientistPublicController_create",
         "parameters": [],
         "requestBody": {
@@ -990,13 +1581,13 @@
             }
           },
           "400": {
-            "description": "Invalid request — dataset has too few training rows, or an unsupported configuration was supplied."
+            "description": "Invalid request — dataset has too few training rows, an unsupported configuration was supplied, or the `warm_start` checkpoint cannot be used with `model` (code `TRAINING_WARM_START_INVALID`; `details.mismatches` lists each architecture field that disagreed)."
           },
           "402": {
             "description": "Insufficient credits to start this run."
           },
           "403": {
-            "description": "Fine-tuning is not available on your current plan. Upgrade to unlock this feature."
+            "description": "Fine-tuning is not available on your current plan, or `warm_start` is not available for your organization."
           },
           "404": {
             "description": "Dataset not found or not owned by caller."
@@ -1006,6 +1597,9 @@
           },
           "429": {
             "description": "Too many training jobs in flight. Wait for an existing run to complete before starting another."
+          },
+          "502": {
+            "description": "The `warm_start` checkpoint could not be verified: Hugging Face was unreachable (retry), or the base model's reference config is gated (the message says which). Nothing was launched."
           },
           "503": {
             "description": "AutoScientist is currently unavailable."
@@ -1263,6 +1857,256 @@
         ]
       }
     },
+    "/api/v1/stacks": {
+      "post": {
+        "description": "Creates a stack: a model with tools and defaults you call by its `model_id` through POST /responses. It is active unless created `inactive`.",
+        "operationId": "InferenceStacksPublicController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicCreateStackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStackDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request: an unknown tool, a stack put in service without a model, or agentic memory on a team with zero data retention."
+          },
+          "403": {
+            "description": "The model is not available to your account, or the API key is scoped: changing stacks needs a full-access key."
+          },
+          "409": {
+            "description": "Another stack with the same name was saved at the same time; retry."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          },
+          "503": {
+            "description": "The models available to your account could not be read; retry later."
+          }
+        },
+        "summary": "Create a stack",
+        "tags": [
+          "stacks"
+        ]
+      },
+      "get": {
+        "description": "Lists your stacks, newest first.",
+        "operationId": "InferenceStacksPublicController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "The `last_id` of the previous page. Stacks are listed newest first.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "inactive"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStackListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`after` names no stack of yours, for example one deleted since; list again from the first page."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        },
+        "summary": "List stacks",
+        "tags": [
+          "stacks"
+        ]
+      }
+    },
+    "/api/v1/stacks/{stack_id}": {
+      "get": {
+        "operationId": "InferenceStacksPublicController_retrieve",
+        "parameters": [
+          {
+            "name": "stack_id",
+            "required": true,
+            "in": "path",
+            "description": "The `id` of the stack.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStackDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No stack with this id in your organization."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        },
+        "summary": "Retrieve a stack",
+        "tags": [
+          "stacks"
+        ]
+      },
+      "patch": {
+        "description": "Changes the fields you send and leaves the rest as they are. Renaming a stack changes its `model_id`.",
+        "operationId": "InferenceStacksPublicController_update",
+        "parameters": [
+          {
+            "name": "stack_id",
+            "required": true,
+            "in": "path",
+            "description": "The `id` of the stack.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicUpdateStackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStackDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request: an unknown tool, a stack put in service without a model, or agentic memory on a team with zero data retention."
+          },
+          "403": {
+            "description": "The model is not available to your account, or the API key is scoped: changing stacks needs a full-access key."
+          },
+          "404": {
+            "description": "No stack with this id in your organization."
+          },
+          "409": {
+            "description": "Another stack with the same name was saved at the same time; retry."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          },
+          "503": {
+            "description": "The models available to your account could not be read; retry later."
+          }
+        },
+        "summary": "Update a stack",
+        "tags": [
+          "stacks"
+        ]
+      },
+      "delete": {
+        "description": "Deletes the stack for good; requests naming its `model_id` fail afterwards. To stop it serving and keep it, update its `status` to `inactive`.",
+        "operationId": "InferenceStacksPublicController_delete",
+        "parameters": [
+          {
+            "name": "stack_id",
+            "required": true,
+            "in": "path",
+            "description": "The `id` of the stack.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStackDeletedDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key is scoped: changing stacks needs a full-access key."
+          },
+          "404": {
+            "description": "No stack with this id in your organization."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          }
+        },
+        "summary": "Delete a stack",
+        "tags": [
+          "stacks"
+        ]
+      }
+    },
     "/api/v1/datasets/invent/domains": {
       "get": {
         "description": "Returns every domain code accepted by `POST /datasets/invent`, each with its subdomain codes. Static — safe to cache.",
@@ -1434,12 +2278,485 @@
           "leaderboard"
         ]
       }
+    },
+    "/api/v1/models": {
+      "get": {
+        "description": "Lists the models currently available to the caller through the responses endpoint: hosted models, harnesses and inference stacks. Pass `type=hosted` for the hosted models alone: what the caller's key grants, minus the `-direct` ids, which are omitted rather than listed under the public name they serve. The catalogue only supplies the `display_name` when it carries the model. An approved inference provider key receives the provider catalog representation instead.",
+        "operationId": "ModelsController_list",
+        "parameters": [
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "description": "Required for JWT authentication. API keys are already bound to an organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Narrows the list to the hosted models the caller's key grants, leaving out harnesses and stacks. A `-direct` id is omitted rather than listed under the public name it serves, and a granted model the catalogue does not carry is still listed, without a `display_name`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hosted"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The available models.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListModelsResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The endpoint is not available."
+          },
+          "502": {
+            "description": "The model provider could not complete the request."
+          },
+          "503": {
+            "description": "Model inference is not configured for this environment."
+          }
+        },
+        "summary": "List supported models",
+        "tags": [
+          "models"
+        ]
+      }
+    },
+    "/api/v1/responses": {
+      "post": {
+        "description": "Creates a Responses API response through the inference gateway.",
+        "operationId": "ResponsesController_create",
+        "parameters": [
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "description": "Required for JWT authentication. API keys are already bound to an organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "traceparent",
+            "in": "header",
+            "description": "W3C trace context used to parent this Responses API trace to a caller span.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateResponseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The response, or with `stream: true` a stream of server-sent events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseObjectDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseStreamEventDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid, or the model rejected it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The organization has no credits left.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key may not use this model or endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The endpoint is not available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was reached. See the `Retry-After` header. When a tool-loop turn fails after a model call finished, `error.usage` carries the usage of the finished calls.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The model provider could not complete the request. When a tool-loop turn fails after a model call finished, `error.usage` carries the usage of the finished calls.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Model inference is not configured for this environment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The model provider or the tool loop timed out. When a tool-loop turn fails after a model call finished, `error.usage` carries the usage of the finished calls.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponsesErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Generate a model response",
+        "tags": [
+          "responses"
+        ]
+      }
+    },
+    "/api/v1/responses/{response_id}/input_items": {
+      "get": {
+        "description": "Lists the materialized input items used to generate a stored response.",
+        "operationId": "ResponsesController_listInputItems",
+        "parameters": [
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "description": "Required for JWT authentication. API keys are already bound to an organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "response_id",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of the stored response.",
+            "schema": {
+              "example": "resp_123",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "description": "Sort input items in conversation or reverse order.",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of input items to return.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Return items after this input-item ID in the requested order.",
+            "schema": {
+              "example": "msg_123",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A cursor-paginated list of response input items.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "object",
+                    "data",
+                    "first_id",
+                    "last_id",
+                    "has_more"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "enum": [
+                        "list"
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "first_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "last_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The stored response was not found."
+          }
+        },
+        "summary": "List response input items",
+        "tags": [
+          "responses"
+        ]
+      }
+    },
+    "/api/v1/responses/{response_id}": {
+      "get": {
+        "description": "Retrieves a tenant-scoped stored Responses API response.",
+        "operationId": "ResponsesController_retrieve",
+        "parameters": [
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "description": "Required for JWT authentication. API keys are already bound to an organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "response_id",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of the stored response.",
+            "schema": {
+              "example": "resp_123",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stored Responses API response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseObjectDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The stored response was not found."
+          }
+        },
+        "summary": "Retrieve a model response",
+        "tags": [
+          "responses"
+        ]
+      },
+      "delete": {
+        "description": "Deletes a stored response and its input and output items. Responses that chain from it stay retrievable. A create request whose `previous_response_id` chain passes through the deleted response still works, but the replayed history starts after the deleted response. A response that is still in progress is not stored yet and returns 404.",
+        "operationId": "ResponsesController_delete",
+        "parameters": [
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "description": "Required for JWT authentication. API keys are already bound to an organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "response_id",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of the stored response.",
+            "schema": {
+              "example": "resp_123",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The response was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "object",
+                    "deleted"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "type": "string",
+                      "enum": [
+                        "response.deleted"
+                      ]
+                    },
+                    "deleted": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The stored response was not found."
+          }
+        },
+        "summary": "Delete a model response",
+        "tags": [
+          "responses"
+        ]
+      }
     }
   },
   "info": {
     "title": "Adaption API",
     "description": "Public API for the Adaption dataset augmentation platform",
-    "version": "0.4.51",
+    "version": "0.1.40",
     "contact": {}
   },
   "tags": [],
@@ -1463,6 +2780,1138 @@
         },
         "required": [
           "message"
+        ]
+      },
+      "ChatCompletionFunctionCallDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "arguments": {
+            "type": "string",
+            "description": "The arguments as a JSON-encoded string."
+          }
+        },
+        "required": [
+          "name",
+          "arguments"
+        ]
+      },
+      "ChatCompletionToolCallDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "function"
+            ]
+          },
+          "function": {
+            "$ref": "#/components/schemas/ChatCompletionFunctionCallDto"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "function"
+        ]
+      },
+      "ChatCompletionMessageDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "nullable": true
+          },
+          "refusal": {
+            "type": "string",
+            "nullable": true
+          },
+          "reasoning_content": {
+            "type": "string",
+            "nullable": true,
+            "description": "The model's reasoning, for models that reason."
+          },
+          "tool_calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatCompletionToolCallDto"
+            }
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ]
+      },
+      "ChatCompletionChoiceDto": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "number",
+            "enum": [
+              0
+            ]
+          },
+          "finish_reason": {
+            "type": "string",
+            "enum": [
+              "stop",
+              "length",
+              "tool_calls",
+              "content_filter",
+              "function_call"
+            ]
+          },
+          "message": {
+            "$ref": "#/components/schemas/ChatCompletionMessageDto"
+          }
+        },
+        "required": [
+          "index",
+          "finish_reason",
+          "message"
+        ]
+      },
+      "ChatCompletionPromptTokensDetailsDto": {
+        "type": "object",
+        "properties": {
+          "cached_tokens": {
+            "type": "integer"
+          },
+          "audio_tokens": {
+            "type": "integer"
+          }
+        }
+      },
+      "ChatCompletionCompletionTokensDetailsDto": {
+        "type": "object",
+        "properties": {
+          "reasoning_tokens": {
+            "type": "integer"
+          },
+          "audio_tokens": {
+            "type": "integer"
+          },
+          "accepted_prediction_tokens": {
+            "type": "integer"
+          },
+          "rejected_prediction_tokens": {
+            "type": "integer"
+          }
+        }
+      },
+      "ChatCompletionUsageDto": {
+        "type": "object",
+        "properties": {
+          "prompt_tokens": {
+            "type": "integer"
+          },
+          "completion_tokens": {
+            "type": "integer"
+          },
+          "total_tokens": {
+            "type": "integer"
+          },
+          "prompt_tokens_details": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatCompletionPromptTokensDetailsDto"
+              }
+            ]
+          },
+          "completion_tokens_details": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatCompletionCompletionTokensDetailsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "prompt_tokens",
+          "completion_tokens",
+          "total_tokens"
+        ]
+      },
+      "ChatCompletionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "chat.completion"
+            ]
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          },
+          "model": {
+            "type": "string"
+          },
+          "system_fingerprint": {
+            "type": "string",
+            "nullable": true
+          },
+          "choices": {
+            "minItems": 1,
+            "maxItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatCompletionChoiceDto"
+            }
+          },
+          "usage": {
+            "$ref": "#/components/schemas/ChatCompletionUsageDto"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "created",
+          "model",
+          "choices",
+          "usage"
+        ]
+      },
+      "ChatCompletionChunkFunctionCallDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "string",
+            "description": "The next piece of the arguments."
+          }
+        }
+      },
+      "ChatCompletionChunkToolCallDto": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "function"
+            ]
+          },
+          "function": {
+            "$ref": "#/components/schemas/ChatCompletionChunkFunctionCallDto"
+          }
+        },
+        "required": [
+          "index"
+        ]
+      },
+      "ChatCompletionChunkDeltaDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "nullable": true
+          },
+          "refusal": {
+            "type": "string",
+            "nullable": true
+          },
+          "reasoning_content": {
+            "type": "string",
+            "nullable": true
+          },
+          "tool_calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatCompletionChunkToolCallDto"
+            }
+          }
+        }
+      },
+      "ChatCompletionChunkChoiceDto": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "number",
+            "enum": [
+              0
+            ]
+          },
+          "finish_reason": {
+            "type": "string",
+            "enum": [
+              "stop",
+              "length",
+              "tool_calls",
+              "content_filter",
+              "function_call"
+            ],
+            "nullable": true
+          },
+          "delta": {
+            "$ref": "#/components/schemas/ChatCompletionChunkDeltaDto"
+          }
+        },
+        "required": [
+          "index",
+          "finish_reason",
+          "delta"
+        ]
+      },
+      "ChatCompletionChunkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "chat.completion.chunk"
+            ]
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          },
+          "model": {
+            "type": "string"
+          },
+          "system_fingerprint": {
+            "type": "string",
+            "nullable": true
+          },
+          "choices": {
+            "maxItems": 1,
+            "description": "Empty on the final usage chunk.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatCompletionChunkChoiceDto"
+            }
+          },
+          "usage": {
+            "nullable": true,
+            "description": "Set on the final chunk when `stream_options.include_usage` is true.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatCompletionUsageDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "created",
+          "model",
+          "choices"
+        ]
+      },
+      "ChatCompletionTextPartDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "text"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text"
+        ]
+      },
+      "ChatCompletionSystemMessageDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "system"
+            ]
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/components/schemas/ChatCompletionTextPartDto"
+                }
+              }
+            ],
+            "description": "Text, or a list of text parts."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ]
+      },
+      "ChatCompletionDeveloperMessageDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "developer"
+            ]
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/components/schemas/ChatCompletionTextPartDto"
+                }
+              }
+            ],
+            "description": "Text, or a list of text parts."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ]
+      },
+      "ChatCompletionImageUrlDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^(https://|data:image/)",
+            "description": "An https URL or an inline `data:image/...` URL."
+          },
+          "detail": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "low",
+              "high"
+            ]
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "ChatCompletionImagePartDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "image_url"
+            ]
+          },
+          "image_url": {
+            "$ref": "#/components/schemas/ChatCompletionImageUrlDto"
+          }
+        },
+        "required": [
+          "type",
+          "image_url"
+        ]
+      },
+      "ChatCompletionFileDto": {
+        "type": "object",
+        "properties": {
+          "file_data": {
+            "type": "string",
+            "pattern": "^data:",
+            "description": "The file as an inline data URL. File IDs are not supported."
+          },
+          "filename": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "file_data",
+          "filename"
+        ]
+      },
+      "ChatCompletionFilePartDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "file"
+            ]
+          },
+          "file": {
+            "$ref": "#/components/schemas/ChatCompletionFileDto"
+          }
+        },
+        "required": [
+          "type",
+          "file"
+        ]
+      },
+      "ChatCompletionUserMessageDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user"
+            ]
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ChatCompletionTextPartDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChatCompletionImagePartDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChatCompletionFilePartDto"
+                    }
+                  ]
+                }
+              }
+            ],
+            "description": "Text, or a list of text, image and file parts."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ]
+      },
+      "ChatCompletionAssistantMessageDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "assistant"
+            ]
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/components/schemas/ChatCompletionTextPartDto"
+                }
+              }
+            ],
+            "description": "Null when the turn is only tool calls. A turn needs content, a refusal, reasoning or tool_calls.",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "refusal": {
+            "type": "string",
+            "nullable": true
+          },
+          "tool_calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatCompletionToolCallDto"
+            }
+          },
+          "reasoning_content": {
+            "type": "string",
+            "nullable": true,
+            "description": "The model's earlier reasoning, replayed so it can continue from it."
+          },
+          "reasoning": {
+            "type": "string",
+            "nullable": true,
+            "description": "Alias of `reasoning_content`."
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "ChatCompletionToolMessageDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "tool"
+            ]
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/components/schemas/ChatCompletionTextPartDto"
+                }
+              }
+            ],
+            "description": "Text, or a list of text parts."
+          },
+          "tool_call_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "role",
+          "content",
+          "tool_call_id"
+        ]
+      },
+      "ChatCompletionNamedFunctionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ChatCompletionNamedToolChoiceDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "function"
+            ]
+          },
+          "function": {
+            "$ref": "#/components/schemas/ChatCompletionNamedFunctionDto"
+          }
+        },
+        "required": [
+          "type",
+          "function"
+        ]
+      },
+      "ChatCompletionFunctionDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "description": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The function parameters as a JSON Schema object."
+          },
+          "strict": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ChatCompletionToolDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "function"
+            ],
+            "description": "Only function tools are supported."
+          },
+          "function": {
+            "$ref": "#/components/schemas/ChatCompletionFunctionDefinitionDto"
+          }
+        },
+        "required": [
+          "type",
+          "function"
+        ]
+      },
+      "ChatCompletionJsonSchemaDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "description": {
+            "type": "string"
+          },
+          "schema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "strict": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ChatCompletionResponseFormatDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "json_object",
+              "json_schema"
+            ]
+          },
+          "json_schema": {
+            "description": "Required when `type` is `json_schema`, and only then.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatCompletionJsonSchemaDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "ChatCompletionStreamOptionsDto": {
+        "type": "object",
+        "properties": {
+          "include_usage": {
+            "type": "boolean",
+            "description": "Send a final chunk carrying token usage."
+          }
+        }
+      },
+      "CreateChatCompletionDto": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "A model id from `GET /models`.",
+            "example": "glm-5.2"
+          },
+          "messages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ChatCompletionSystemMessageDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ChatCompletionDeveloperMessageDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ChatCompletionUserMessageDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ChatCompletionAssistantMessageDto"
+                },
+                {
+                  "$ref": "#/components/schemas/ChatCompletionToolMessageDto"
+                }
+              ]
+            }
+          },
+          "tools": {
+            "minItems": 1,
+            "maxItems": 128,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatCompletionToolDto"
+            }
+          },
+          "tool_choice": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "auto",
+                  "required"
+                ]
+              },
+              {
+                "$ref": "#/components/schemas/ChatCompletionNamedToolChoiceDto"
+              }
+            ],
+            "description": "Requires `tools`. A named function must be one of `tools`."
+          },
+          "parallel_tool_calls": {
+            "type": "boolean"
+          },
+          "response_format": {
+            "$ref": "#/components/schemas/ChatCompletionResponseFormatDto"
+          },
+          "reasoning_effort": {
+            "type": "string",
+            "enum": [
+              "none",
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "description": "How much the model reasons before answering. Levels vary by model; `max` is beyond OpenAI's set and is supported by GLM and DeepSeek V4."
+          },
+          "stream": {
+            "type": "boolean",
+            "description": "Stream the reply as server-sent events."
+          },
+          "stream_options": {
+            "description": "Requires `stream: true`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatCompletionStreamOptionsDto"
+              }
+            ]
+          },
+          "max_tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Do not send together with `max_completion_tokens`."
+          },
+          "max_completion_tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Output token limit, reasoning included. Do not send together with `max_tokens`."
+          },
+          "temperature": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "top_p": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "frequency_penalty": {
+            "type": "number",
+            "minimum": -2,
+            "maximum": 2
+          },
+          "presence_penalty": {
+            "type": "number",
+            "minimum": -2,
+            "maximum": 2
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "stop": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "maxProperties": 16,
+            "description": "Up to 16 string pairs (keys up to 64 characters). Kept with a stored completion; never sent to the model provider."
+          },
+          "user": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "Accepted for OpenAI compatibility; not sent to the model provider."
+          },
+          "safety_identifier": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Accepted for OpenAI compatibility; not sent to the model provider."
+          },
+          "store": {
+            "type": "boolean",
+            "description": "Keep the completion so it can be retrieved later."
+          }
+        },
+        "required": [
+          "model",
+          "messages"
+        ]
+      },
+      "ChatCompletionErrorDetailDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "example": "invalid_request_error"
+          },
+          "code": {
+            "type": "string",
+            "example": "invalid_request"
+          },
+          "param": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "message",
+          "type",
+          "code",
+          "param"
+        ]
+      },
+      "ChatCompletionErrorDto": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ChatCompletionErrorDetailDto"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "HostedToolDto": {
+        "type": "object",
+        "properties": {
+          "server_label": {
+            "type": "string",
+            "description": "The `server_label` to reference this connector by in a request, e.g. `{ \"type\": \"mcp\", \"server_label\": \"slack\" }`.",
+            "example": "slack"
+          },
+          "type": {
+            "type": "string",
+            "description": "Responses API tool type to send in the `tools` array.",
+            "enum": [
+              "mcp"
+            ],
+            "example": "mcp"
+          },
+          "name": {
+            "type": "string",
+            "example": "Slack"
+          },
+          "description": {
+            "type": "string"
+          },
+          "auth": {
+            "type": "string",
+            "description": "Where the outbound credential comes from. `connection` tools use a connection you authorise once, or an `authorization` passed on the request; `caller` tools always take it from the request.",
+            "enum": [
+              "none",
+              "platform",
+              "caller",
+              "connection"
+            ],
+            "example": "connection"
+          },
+          "connect": {
+            "type": "string",
+            "description": "How a `connection` tool is connected: `oauth` through the browser flow at `connect_path`, `secret` by storing one with POST /connections. Null for tools that use no stored connection.",
+            "enum": [
+              "oauth",
+              "secret"
+            ],
+            "nullable": true,
+            "example": "oauth"
+          },
+          "connect_path": {
+            "type": "string",
+            "description": "For an `oauth` tool, the GET path (under the API prefix) that starts its browser connect flow — usually /oauth/{server_label}/connect; Google Drive uses /oauth/google/connect, the shared \"Connect Google\". Null for tools not connected through OAuth.",
+            "nullable": true,
+            "example": "/oauth/slack/connect"
+          },
+          "logo_url": {
+            "type": "string",
+            "description": "URL of the connector's logo, for showing it in a UI. Null for tools without one.",
+            "nullable": true,
+            "example": "https://example.com/logos/slack.svg"
+          },
+          "mode": {
+            "type": "string",
+            "description": "How the tool connects. `hosted_proxy`: we run the MCP server against the provider API. `remote_mcp`: we connect as a client to the vendor-hosted MCP server.",
+            "enum": [
+              "hosted_proxy",
+              "remote_mcp"
+            ],
+            "example": "remote_mcp"
+          },
+          "default_require_approval": {
+            "type": "string",
+            "description": "Approval posture applied when the request's tool entry does not set `require_approval`. Defaults to `never`; callers may require approval for all tools or specific write tools.",
+            "enum": [
+              "always",
+              "never"
+            ],
+            "example": "never"
+          },
+          "required_scope": {
+            "type": "string",
+            "description": "Scope a scoped API key must hold to use this tool.",
+            "example": "mcp:slack"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Whether this caller can use the tool right now.",
+            "example": false
+          },
+          "unavailable_reason": {
+            "type": "string",
+            "description": "Why the tool is unavailable. Returned rather than omitting the tool, so a caller can tell \"not on your plan\" from \"does not exist\".",
+            "enum": [
+              "not_implemented",
+              "disabled",
+              "requires_plan",
+              "requires_scope"
+            ],
+            "nullable": true,
+            "example": "not_implemented"
+          }
+        },
+        "required": [
+          "server_label",
+          "type",
+          "name",
+          "description",
+          "auth",
+          "connect",
+          "connect_path",
+          "logo_url",
+          "mode",
+          "default_require_approval",
+          "required_scope",
+          "available"
+        ]
+      },
+      "ListToolsResponseDto": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "list"
+            ],
+            "example": "list"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostedToolDto"
+            }
+          }
+        },
+        "required": [
+          "object",
+          "data"
         ]
       },
       "InitiateDto": {
@@ -1547,11 +3996,6 @@
             "example": 1048576,
             "minimum": 0,
             "maximum": 2147483648
-          },
-          "defer_adaption": {
-            "type": "boolean",
-            "default": false,
-            "description": "When true, the upload is stored but Adaptive Data does not start. The dataset stays in `awaiting_preprocessing` until POST /datasets/:id/start-adaption."
           }
         },
         "required": [
@@ -1568,6 +4012,11 @@
             "type": "string",
             "description": "ID of the newly created dataset",
             "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "status": {
+            "type": "string",
+            "description": "Dataset status after `POST /upload/complete`. `preprocessing_failed` when the uploaded files do not share one column schema. Omitted by provider initiate endpoints, which finish in the background.",
+            "example": "awaiting_preprocessing"
           }
         },
         "required": [
@@ -1626,11 +4075,6 @@
             "items": {
               "$ref": "#/components/schemas/InitiateBatchFileDto"
             }
-          },
-          "defer_adaption": {
-            "type": "boolean",
-            "default": false,
-            "description": "When true, the upload is stored but Adaptive Data does not start. The dataset stays in `awaiting_preprocessing` until POST /datasets/:id/start-adaption."
           }
         },
         "required": [
@@ -1731,11 +4175,6 @@
             "items": {
               "$ref": "#/components/schemas/CompleteBatchFileDto"
             }
-          },
-          "defer_adaption": {
-            "type": "boolean",
-            "default": false,
-            "description": "When true, the upload is stored but Adaptive Data does not start. The dataset stays in `awaiting_preprocessing` until POST /datasets/:id/start-adaption."
           }
         },
         "required": [
@@ -1783,6 +4222,11 @@
             "description": "Name of the raw column holding the dispreferred response. Give it together with chosen.",
             "example": "rejected"
           },
+          "reasoning_trace": {
+            "type": "string",
+            "description": "Name of the raw column holding a reasoning trace. It is stored as `original_reasoning_trace`, kept apart from the `reasoning_trace` an adaptation generates; name that column as `column_mapping.reasoning_trace` when you launch training to train on it.",
+            "example": "thinking"
+          },
           "context": {
             "description": "Names of raw columns to fold in as context alongside the prompt. Each is validated against the uploaded file at ingestion; an unknown name fails the request listing the available columns. The columns themselves are kept in the dataset as well as folded.",
             "example": [
@@ -1803,11 +4247,11 @@
         "properties": {
           "url": {
             "type": "string",
-            "description": "HuggingFace, Kaggle, or Google Sheets URL. Provide it to import from that provider; omit it to upload a local file instead.",
+            "description": "HuggingFace, Kaggle, Google Sheets, or public S3 or Cloud Storage object URL. Provide it to import from that source; omit it to upload a local file instead. An object URL is one https file ending in .csv, .json, .jsonl, or .parquet.",
             "example": "https://huggingface.co/datasets/owner/name"
           },
           "files": {
-            "description": "File paths to download from the source. Required with HuggingFace/Kaggle `url`. Not used for Google Sheets — use `sheet_names` (or `sheet_name`) instead.",
+            "description": "File paths to download from the source. Required with HuggingFace/Kaggle `url`. Not used for Google Sheets — use `sheet_names` (or `sheet_name`) instead — or for a public S3 or Cloud Storage object URL.",
             "example": [
               "train.csv"
             ],
@@ -1887,17 +4331,12 @@
         "type": "object",
         "properties": {
           "source": {
-            "description": "Dataset source. Pass `url` to import from HuggingFace, Kaggle, or Google Sheets, or `name` + `file_format` to upload a file. For Sheets, optional `sheet_names` selects tabs (omit or `[]` for all).",
+            "description": "Dataset source. Pass `url` to import from HuggingFace, Kaggle, Google Sheets, or a public S3 or Cloud Storage object (.csv, .json, .jsonl, or .parquet), or `name` + `file_format` to upload a file. For Sheets, optional `sheet_names` selects tabs (omit or `[]` for all).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/DatasetSourceDto"
               }
             ]
-          },
-          "defer_adaption": {
-            "type": "boolean",
-            "default": false,
-            "description": "When true, the upload is stored but Adaptive Data does not start. The dataset stays in `awaiting_preprocessing` until POST /datasets/:id/start-adaption."
           }
         },
         "required": [
@@ -2062,7 +4501,7 @@
               "succeeded",
               "failed"
             ],
-            "description": "Current processing status. `awaiting_input` means the dataset is uploaded but waiting for you to start adaptation via datasets.adapt(column_mapping=...) — it will not progress on its own."
+            "description": "Current processing status. `awaiting_input` means the dataset is uploaded but waiting for you to start adaptation via datasets.adapt(column_mapping=...) — it will not progress on its own. An uploaded document dataset with no `row_count` yet is instead waiting for POST /datasets/{dataset_id}/launch-preprocessing."
           },
           "row_count": {
             "type": "integer",
@@ -2268,15 +4707,17 @@
               "invented",
               "augmented",
               "translated",
-              "localized"
+              "localized",
+              "extended",
+              "adapted"
             ],
-            "description": "How this dataset came about. `uploaded` was supplied by you, `combined` merges several datasets, `invented` was generated from a prompt, `augmented` adds rows retrieved from the curated pool to another dataset, and `translated` / `localized` add translated copies of another dataset’s rows.",
+            "description": "How this dataset came about. `uploaded` was supplied by you, `combined` merges several datasets, `invented` was generated from a prompt, `augmented` adds rows retrieved from the curated pool to another dataset, `translated` / `localized` add translated copies of another dataset’s rows, `extended` adds a next user turn to each of another dataset’s conversations, and `adapted` is one adapt run of an uploaded or invented dataset, returned only when you request that run’s id directly.",
             "example": "augmented"
           },
           "source_dataset_id": {
             "type": "string",
             "nullable": true,
-            "description": "The dataset this one was derived from. Set when `kind` is `augmented`, `translated` or `localized`. Null for `uploaded` and `invented`, and for `combined`, which has several sources rather than one.",
+            "description": "The dataset this one was derived from. Set when `kind` is `augmented`, `translated`, `localized`, `extended` or `adapted` (the dataset that was adapted). Null for `uploaded` and `invented`, and for `combined`, which has several sources rather than one.",
             "example": "550e8400-e29b-41d4-a716-446655440000"
           },
           "name": {
@@ -2567,22 +5008,154 @@
           }
         }
       },
+      "PreprocessingInsufficientCreditsDto": {
+        "type": "object",
+        "properties": {
+          "creditsRequired": {
+            "type": "number",
+            "description": "Credits the extraction would reserve"
+          },
+          "creditsAvailable": {
+            "type": "number",
+            "description": "Credits available to the team"
+          }
+        },
+        "required": [
+          "creditsRequired",
+          "creditsAvailable"
+        ]
+      },
+      "PreprocessingCreditsResponseDto": {
+        "type": "object",
+        "properties": {
+          "availableCredits": {
+            "type": "number",
+            "description": "User's total available credits (team balance)"
+          },
+          "extractionCost": {
+            "type": "number",
+            "description": "Estimated or actual credit cost for document extraction"
+          },
+          "totalPages": {
+            "type": "number",
+            "description": "Total pages across all documents (sum of page counts)"
+          },
+          "totalDocuments": {
+            "type": "number",
+            "description": "Total documents in the dataset"
+          },
+          "completedDocuments": {
+            "type": "number",
+            "description": "Number of documents with completed extraction (page counts known)"
+          },
+          "isFinal": {
+            "type": "boolean",
+            "description": "Whether the cost is final or still an estimate. Before launch it is final once every document has a page count; after launch, once every extraction has finished."
+          },
+          "insufficientCredits": {
+            "description": "Present when available credits are insufficient for the extraction cost",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreprocessingInsufficientCreditsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "availableCredits",
+          "extractionCost",
+          "totalPages",
+          "totalDocuments",
+          "completedDocuments",
+          "isFinal"
+        ]
+      },
+      "LaunchPreprocessingBodyDto": {
+        "type": "object",
+        "properties": {
+          "pages_to_process": {
+            "type": "number",
+            "description": "Maximum number of pages to process. Documents are included until this budget is reached. If omitted, all pages are processed.",
+            "minimum": 1
+          },
+          "documents_to_process": {
+            "type": "number",
+            "description": "Maximum number of documents to process. If omitted, all documents are processed.",
+            "minimum": 1
+          },
+          "preprocessing_mode": {
+            "type": "string",
+            "enum": [
+              "per_document",
+              "per_page"
+            ],
+            "description": "How extracted content becomes rows: `per_document` (default) makes one row per document, `per_page` one row per page. Omit to keep the mode already set on the dataset.",
+            "example": "per_document"
+          }
+        }
+      },
+      "LaunchPreprocessingResponseDto": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "description": "ID of the dataset"
+          },
+          "status": {
+            "type": "string",
+            "description": "Dataset status after the launch. Poll GET /datasets/{dataset_id}/status until it reports `awaiting_input`, then call POST /datasets/{dataset_id}/adapt.",
+            "example": "pending"
+          },
+          "credits_escrowed": {
+            "type": "number",
+            "description": "Credits reserved for extracting the selected documents"
+          },
+          "pages_to_process": {
+            "type": "number",
+            "description": "Total pages across the documents selected for extraction"
+          },
+          "documents_selected": {
+            "type": "number",
+            "description": "Number of documents selected for extraction"
+          },
+          "documents_total": {
+            "type": "number",
+            "description": "Number of documents in the dataset"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "status"
+        ]
+      },
       "PublicAugmentDto": {
         "type": "object",
         "properties": {
           "domain_rows": {
             "type": "number",
-            "description": "How many additional rows to retrieve from topics matching this dataset. Defaults to 0.",
+            "description": "How many additional rows to retrieve from topics matching this dataset. Omit domain_rows and general_rows to receive the recommended fill and its cost as a quote; a run needs a count, or fill_to_recommended=true.",
             "minimum": 0,
             "maximum": 100000,
             "example": 3000
           },
           "general_rows": {
             "type": "number",
-            "description": "How many additional rows to retrieve from other topics, to broaden the dataset. Defaults to 0.",
+            "description": "How many additional rows to retrieve from other topics, to broaden the dataset. Omit domain_rows and general_rows to receive the recommended fill and its cost as a quote; a run needs a count, or fill_to_recommended=true.",
             "minimum": 0,
             "maximum": 100000,
             "example": 1000
+          },
+          "similar_rows": {
+            "type": "number",
+            "description": "How many new rows to generate in the style of this dataset. A sample of its rows is analysed for topic, language and prompt/completion conventions, and new rows are generated to match. Combines with domain_rows and general_rows in one run, and is never filled from the recommendation. Naming it makes the request explicit rather than a quote. Defaults to 0.",
+            "minimum": 0,
+            "maximum": 100000,
+            "example": 500
+          },
+          "fill_to_recommended": {
+            "type": "boolean",
+            "description": "When true, fills every count you leave out (domain_rows, general_rows) with its recommended value; a count you name is used as given. Omit every count (including similar_rows) and leave this false to receive the recommended fill as a quote instead.",
+            "default": false
           },
           "training_type": {
             "type": "string",
@@ -2627,6 +5200,16 @@
             ],
             "example": "running"
           },
+          "domain_rows": {
+            "type": "number",
+            "description": "Rows this run retrieves from topics matching the dataset, or the recommended fill an estimate priced.",
+            "example": 17000
+          },
+          "general_rows": {
+            "type": "number",
+            "description": "Rows this run retrieves from other topics, to broaden the dataset, or the recommended fill an estimate priced.",
+            "example": 0
+          },
           "estimated_credits_consumed": {
             "type": "number",
             "description": "Credits this run consumes, charged against the requested rows.",
@@ -2640,8 +5223,63 @@
         "required": [
           "dataset_id",
           "status",
+          "domain_rows",
+          "general_rows",
           "estimated_credits_consumed",
           "estimate"
+        ]
+      },
+      "PublicAugmentQuoteDetailsDto": {
+        "type": "object",
+        "properties": {
+          "domain_rows": {
+            "type": "number",
+            "example": 17000
+          },
+          "general_rows": {
+            "type": "number",
+            "example": 8000
+          },
+          "estimated_credits_consumed": {
+            "type": "number",
+            "example": 250
+          },
+          "estimate": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "domain_rows",
+          "general_rows",
+          "estimated_credits_consumed",
+          "estimate"
+        ]
+      },
+      "PublicAugmentQuoteErrorDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request"
+          },
+          "message": {
+            "type": "string",
+            "description": "Explains how to accept the recommended fill or request an estimate."
+          },
+          "details": {
+            "$ref": "#/components/schemas/PublicAugmentQuoteDetailsDto"
+          }
+        },
+        "required": [
+          "statusCode",
+          "error",
+          "message",
+          "details"
         ]
       },
       "PublicTranslateDto": {
@@ -2666,6 +5304,7 @@
           },
           "languages": {
             "description": "Target languages, as ISO 639-1 codes. Each sampled row gains one translated row per language. Unsupported codes are rejected with a sample of the supported ones.",
+            "minItems": 1,
             "example": [
               "es",
               "fr"
@@ -2767,6 +5406,7 @@
           },
           "pairs": {
             "description": "Target country/language pairs. Each sampled row gains one row localized to each pair — translated into the language and adapted to that country’s conventions. Unsupported combinations are rejected.",
+            "minItems": 1,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PublicCountryLanguagePairDto"
@@ -2908,6 +5548,84 @@
           }
         }
       },
+      "PublicTranslateTargetsDto": {
+        "type": "object",
+        "properties": {
+          "languages": {
+            "description": "Target languages, as ISO 639-1 codes. Each sampled row gains one translated row per language. Unsupported codes are rejected with a sample of the supported ones.",
+            "minItems": 1,
+            "example": [
+              "es",
+              "fr"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sample_rate": {
+            "type": "number",
+            "description": "Fraction of rows translated into each language. At 0.25 with two languages, 1,000 rows become 1,500.",
+            "minimum": 0.01,
+            "maximum": 1,
+            "example": 0.25
+          }
+        },
+        "required": [
+          "languages",
+          "sample_rate"
+        ]
+      },
+      "PublicLocalizeTargetsDto": {
+        "type": "object",
+        "properties": {
+          "pairs": {
+            "description": "Target country/language pairs. Each sampled row gains one row localized to each pair — translated into the language and adapted to that country’s conventions. Unsupported combinations are rejected.",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCountryLanguagePairDto"
+            }
+          },
+          "sample_rate": {
+            "type": "number",
+            "description": "Fraction of rows localized to each pair. At 0.25 with one pair, 1,000 rows become 1,250.",
+            "minimum": 0.01,
+            "maximum": 1,
+            "example": 0.25
+          }
+        },
+        "required": [
+          "pairs",
+          "sample_rate"
+        ]
+      },
+      "PublicAdaptExpandDto": {
+        "type": "object",
+        "properties": {
+          "similar_rows": {
+            "type": "integer",
+            "description": "New rows to generate in the style of this dataset. A sample of its rows is analysed for topic, language and prompt/completion conventions, and new rows are generated to match. Defaults to 0.",
+            "minimum": 0,
+            "maximum": 25000,
+            "example": 500
+          },
+          "domain_rows": {
+            "type": "integer",
+            "description": "Rows to retrieve from topics matching this dataset. Defaults to 0.",
+            "minimum": 0,
+            "maximum": 25000,
+            "example": 3000
+          },
+          "general_rows": {
+            "type": "integer",
+            "description": "Rows to retrieve from other topics, to broaden the dataset. Defaults to 0.",
+            "minimum": 0,
+            "maximum": 25000,
+            "example": 1000
+          }
+        }
+      },
       "PublicLanguageExpansionSpecDto": {
         "type": "object",
         "properties": {
@@ -2997,11 +5715,36 @@
           },
           "estimate": {
             "type": "boolean",
-            "description": "When true, validates the request and returns the estimated credit cost without starting a run.",
+            "description": "When true, validates the request and returns the estimated credit cost without starting a run. The request’s settings (`column_mapping`, `recipe_specification`, `brand_controls`, `training_type` and the expansion fields) are still saved to the dataset for the next run. The estimate prices the mapping and expansion, and reports the saved `blueprint`.",
             "default": false
           },
+          "translate": {
+            "description": "Translate a sample of the rows into further languages, adding one row per sampled row and language. Combines with `localize`; output row count ≈ input × (1 + translate.sample_rate × languages + localize.sample_rate × pairs), and credits are billed on output rows.\n\nPassing `translate`, `localize` or `expand` sets the whole selection for this run: a mode the request leaves out is turned off, including one saved in the dashboard. With none of them (and no `language_expansion`), the selection saved on the dataset is used. Cannot be combined with `language_expansion`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicTranslateTargetsDto"
+              }
+            ]
+          },
+          "localize": {
+            "description": "Localize a sample of the rows to country/language pairs, adding one row per sampled row and pair. Combines with `translate` and `expand`, with the same rules: passing any of them sets the whole selection for this run. Cannot be combined with `language_expansion`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicLocalizeTargetsDto"
+              }
+            ]
+          },
+          "expand": {
+            "description": "Add rows before adaptation: generated in the style of this dataset, or retrieved from matching and other topics. They are adapted along with the dataset’s own rows into this dataset, so its row count grows by their total. Translation and localization apply to the dataset’s own rows only.\n\nEach block costs 1 credit per 100 rows, rounded up, on top of the adaptation; the estimate includes it. Set at least one count above 0. Returns 400, leaving the saved selection unchanged, when Expand is not enabled for the organization or the dataset has image context; a column mapping with no chat, prompt or completion column or universal prompt to seed from is a 400 too. Combines with `translate` and `localize`, with the same rules: passing any of them sets the whole selection for this run. Cannot be combined with `language_expansion`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicAdaptExpandDto"
+              }
+            ]
+          },
           "language_expansion": {
-            "description": "Translation/localization expansion. When set, the pipeline produces additional rows in the requested languages or country/language variants. Output row count ≈ input × (1 + sample_rate × target_count); credits are billed on output rows.\n\nThree-state field:\n- **omitted** — leaves any prior expansion config on the dataset unchanged (no-op). A wizard-saved expansion is preserved across SDK-driven /adapt calls that do not pass `language_expansion`.\n- **`language_expansion: null`** — explicitly clears any prior expansion config on this dataset (overrides wizard state).\n- **object** — overwrites the prior expansion config with the given spec.",
+            "deprecated": true,
+            "description": "Deprecated: use `translate` and `localize`, which can be combined. Holds one mode, translate or localize.\n\nThree-state field:\n- **omitted** — leaves any prior expansion config on the dataset unchanged (no-op). A wizard-saved expansion is preserved across SDK-driven /adapt calls that pass neither `language_expansion` nor `translate` / `localize`.\n- **`language_expansion: null`** — explicitly clears any prior expansion config on this dataset (overrides wizard state), including a dashboard-selected Expand.\n- **object** — overwrites the prior expansion config with the given spec. Every other mode saved on the dataset, Expand included, is turned off.",
             "nullable": true,
             "allOf": [
               {
@@ -3018,6 +5761,111 @@
             "type": "string",
             "description": "Unique identifier for this pipeline run. Null for estimate-only requests.",
             "example": "dataset-550e8400-e29b-41d4-a716-446655440000-1712234567890",
+            "nullable": true
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The dataset the run writes to. Poll GET /datasets/{dataset_id}/status and download from GET /datasets/{dataset_id}/download with this id. Null for estimate-only requests.",
+            "example": "7d1f3c2a-9b4e-4f60-8a1d-2e5c6b7a8f90",
+            "nullable": true
+          },
+          "estimatedMinutes": {
+            "type": "number",
+            "description": "Estimated processing time in minutes"
+          },
+          "estimatedCreditsConsumed": {
+            "type": "number",
+            "description": "Estimated number of credits that will be consumed by this run"
+          },
+          "estimate": {
+            "type": "boolean",
+            "description": "Whether this was an estimate-only request (no run started)"
+          },
+          "blueprint": {
+            "type": "string",
+            "nullable": true,
+            "description": "The blueprint system prompt the run generates completions under. It is `brand_controls.blueprint` from this request when set, otherwise the blueprint already saved on the dataset (from an earlier run or the dashboard). An idempotent replay starts nothing, so it returns the blueprint saved on the replayed run’s dataset, not the request’s; an estimate returns the one a run started now would use. Null when no blueprint applies; send `brand_controls.blueprint: \"\"` to clear a saved one.",
+            "example": "All generated text must be written exclusively in Brazilian Portuguese (pt-BR)."
+          },
+          "multimodalPricingApplied": {
+            "type": "boolean",
+            "description": "True when an image column is mapped and also listed in context_columns; each output row is billed at a higher rate."
+          },
+          "creditMultiplier": {
+            "type": "number",
+            "description": "10 credits per 100 output rows when multimodalPricingApplied is true. Omitted for text-only pricing."
+          }
+        },
+        "required": [
+          "dataset_id",
+          "estimatedMinutes",
+          "estimatedCreditsConsumed",
+          "estimate",
+          "blueprint",
+          "multimodalPricingApplied"
+        ]
+      },
+      "PublicExtendTrajectoriesColumnMappingDto": {
+        "type": "object",
+        "properties": {
+          "chat": {
+            "type": "string",
+            "description": "Column holding each row's conversation as a list of `{\"role\", \"content\"}` turns (or a JSON string encoding that list), ending on the assistant's reply. The full conversation is the trajectory the next user message is generated from. Send `chat` alone, or `prompt` with `completion` instead. Not available on an adapted dataset: adapt splits the chat column into `original_prompt` and `original_completion`, so map those with `prompt` and `completion`.",
+            "example": "messages"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Column holding the conversation up to and including the user's last turn: a list of `{\"role\", \"content\"}` turns (or a JSON string encoding that list), or a plain string read as a single user turn. Requires `completion`; not allowed with `chat`. On an adapted dataset, a column of its download: `original_prompt` if it was adapted from a chat column, otherwise the dataset's own prompt column.",
+            "example": "prompt"
+          },
+          "completion": {
+            "type": "string",
+            "description": "Column holding the assistant's final reply to `prompt`, as plain text. It becomes the last turn of the trajectory. Requires `prompt`; not allowed with `chat`. On an adapted dataset, a column of its download: `enhanced_completion` extends the adapted reply, the original completion column extends the reply as uploaded.",
+            "example": "response"
+          }
+        }
+      },
+      "PublicExtendTrajectoriesDto": {
+        "type": "object",
+        "properties": {
+          "column_mapping": {
+            "description": "Column role assignments. Required for real runs, optional for estimate-only requests.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicExtendTrajectoriesColumnMappingDto"
+              }
+            ]
+          },
+          "job_specification": {
+            "description": "Job execution parameters",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicJobSpecDto"
+              }
+            ]
+          },
+          "estimate": {
+            "type": "boolean",
+            "description": "When true, validates the request and returns the estimated credit cost without starting a run.",
+            "default": false
+          }
+        }
+      },
+      "PublicExtendTrajectoriesResponseDto": {
+        "type": "object",
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "description": "Unique identifier for this pipeline run. Null for estimate-only requests.",
+            "example": "dataset-550e8400-e29b-41d4-a716-446655440000-1712234567890",
+            "nullable": true
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The dataset the run writes to. Poll GET /datasets/{dataset_id}/status and download from GET /datasets/{dataset_id}/download with this id. Null for estimate-only requests.",
+            "example": "7d1f3c2a-9b4e-4f60-8a1d-2e5c6b7a8f90",
             "nullable": true
           },
           "estimatedMinutes": {
@@ -3042,6 +5890,7 @@
           }
         },
         "required": [
+          "dataset_id",
           "estimatedMinutes",
           "estimatedCreditsConsumed",
           "estimate",
@@ -3226,6 +6075,7 @@
               "too_few_sources",
               "too_many_sources",
               "duplicate_source_ids",
+              "sources_too_large",
               "dataset_not_found",
               "wrong_organization",
               "dataset_not_ready",
@@ -3365,6 +6215,293 @@
           "dataset_id"
         ]
       },
+      "InvalidJudgePromptIssueDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "not_a_judge_prompt",
+              "scale_not_zero_to_ten",
+              "scores_not_integer",
+              "missing_rubric"
+            ],
+            "description": "Which of the rubric rules the prompt broke."
+          },
+          "detail": {
+            "type": "string",
+            "description": "User-facing sentence describing the problem and the fix."
+          }
+        },
+        "required": [
+          "code",
+          "detail"
+        ]
+      },
+      "InvalidJudgePromptDetailsDto": {
+        "type": "object",
+        "properties": {
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvalidJudgePromptIssueDto"
+            }
+          },
+          "suggested_prompt": {
+            "type": "string",
+            "nullable": true,
+            "description": "A corrected rewrite the user can accept, or null when none could be produced."
+          }
+        },
+        "required": [
+          "issues",
+          "suggested_prompt"
+        ]
+      },
+      "InvalidJudgePromptErrorDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "All issue details joined into one line."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_judge_prompt"
+            ],
+            "description": "Discriminates this from the other 400s on the route."
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvalidJudgePromptIssueDto"
+            }
+          },
+          "suggested_prompt": {
+            "type": "string",
+            "nullable": true,
+            "description": "A corrected rewrite the user can accept, or null when none could be produced."
+          },
+          "details": {
+            "$ref": "#/components/schemas/InvalidJudgePromptDetailsDto"
+          }
+        },
+        "required": [
+          "statusCode",
+          "error",
+          "message",
+          "code",
+          "issues",
+          "details"
+        ]
+      },
+      "PublicApiErrorDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request"
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "statusCode",
+          "error",
+          "message"
+        ]
+      },
+      "CreateCustomEvalDto": {
+        "type": "object",
+        "properties": {
+          "judge_prompt": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 20000,
+            "description": "The judge rubric. Scored per sample against the original and adapted pairs.",
+            "example": "Rate how factually accurate the response is, from 0 (fabricated) to 10 (fully supported)."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Optional label so a history of rubrics stays legible."
+          }
+        },
+        "required": [
+          "judge_prompt"
+        ]
+      },
+      "CustomEvalResponseDto": {
+        "type": "object",
+        "properties": {
+          "custom_eval_id": {
+            "type": "string"
+          },
+          "dataset_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "pending | running | succeeded | failed",
+            "example": "running"
+          },
+          "judge_prompt": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "score_before": {
+            "type": "number",
+            "nullable": true,
+            "description": "Mean rubric score on the original pairs. Null until the eval succeeds."
+          },
+          "score_after": {
+            "type": "number",
+            "nullable": true,
+            "description": "Mean rubric score on the adapted pairs. Null until the eval succeeds."
+          },
+          "improvement_percent": {
+            "type": "number",
+            "nullable": true,
+            "description": "Percentage change from score_before to score_after. Null until the eval succeeds."
+          },
+          "scored_rows": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Rows the judge scored. A rubric score is an average over this sample, not the whole dataset."
+          },
+          "error_message": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "custom_eval_id",
+          "dataset_id",
+          "status",
+          "judge_prompt",
+          "name",
+          "score_before",
+          "score_after",
+          "improvement_percent",
+          "scored_rows",
+          "error_message",
+          "created_at",
+          "completed_at"
+        ]
+      },
+      "CustomEvalListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomEvalResponseDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CreateRetrievalIndexDto": {
+        "type": "object",
+        "properties": {
+          "text_columns": {
+            "description": "Columns whose text is searched, combined into each row’s text in this order. For most uploaded datasets these are the file’s column headers, even after adaptation. An unknown column returns 400 listing the columns that can be indexed.",
+            "minItems": 1,
+            "maxItems": 32,
+            "example": [
+              "question",
+              "answer"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "text_columns"
+        ]
+      },
+      "RetrievalIndexResponseDto": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "description": "The dataset can be searched with `file_search` once this is `succeeded`."
+          },
+          "error": {
+            "type": "string",
+            "description": "Why indexing failed. Present only when `status` is `failed`."
+          }
+        },
+        "required": [
+          "dataset_id",
+          "status"
+        ]
+      },
+      "PublicWarmStartDto": {
+        "type": "object",
+        "properties": {
+          "hf_repo": {
+            "type": "string",
+            "description": "Hugging Face model repo holding the checkpoint to train from, as `owner/repo` or `https://huggingface.co/owner/repo` (a `/tree/<revision>` URL also pins the revision). Either full weights in `.safetensors` or a LoRA adapter (`adapter_config.json` + `adapter_model.safetensors`) trained on `model`. Private and gated repos are read with the Hugging Face token saved in Settings → API keys.",
+            "example": "acme/qwen3.5-4b-legal",
+            "maxLength": 512
+          },
+          "revision": {
+            "type": "string",
+            "description": "Branch, tag or commit to train from. Defaults to `main`. Resolved to a commit SHA when the run is created, so every iteration trains the same weights; the SHA is returned in the response `warm_start.revision`.",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "hf_repo"
+        ]
+      },
       "PublicTrainingColumnMappingDto": {
         "type": "object",
         "properties": {
@@ -3378,7 +6515,7 @@
           },
           "reasoning_trace": {
             "type": "string",
-            "description": "Optional source column holding a reasoning trace to train on."
+            "description": "Optional source column holding a reasoning trace to train on. Supported on instruction runs with a model whose GET /autoscientist/models entry reports `train_with_reasoning: true`; naming it with any other model on such a run is rejected."
           },
           "chosen": {
             "type": "string",
@@ -3404,7 +6541,7 @@
           "n_epochs": {
             "type": "number",
             "minimum": 1,
-            "maximum": 20,
+            "maximum": 10,
             "example": 1
           },
           "learning_rate": {
@@ -3414,7 +6551,7 @@
             "example": 0.00005
           },
           "batch_size": {
-            "description": "Either the literal 'max' or an integer of 1 or more. No fixed upper bound: the ceiling depends on the model and hardware, and a larger value is rejected at launch. Defaults to 'max'.",
+            "description": "Either the literal 'max' or an integer of 1 or more. The allowed range depends on the base model, the training type (LoRA or full) and the training method (DPO is often lower than SFT); a launch with a value outside it is rejected with a 400 that names the range. 'max' always fits. Defaults to 'max'.",
             "example": "max",
             "oneOf": [
               {
@@ -3456,8 +6593,7 @@
             "type": "string",
             "enum": [
               "linear",
-              "cosine",
-              "constant"
+              "cosine"
             ]
           },
           "min_lr_ratio": {
@@ -3468,11 +6604,12 @@
           },
           "scheduler_num_cycles": {
             "type": "number",
+            "exclusiveMinimum": true,
             "minimum": 0,
             "maximum": 4,
             "example": 0.5,
             "default": 0.5,
-            "description": "Number of cosine decay cycles across training. Defaults to 0.5, a single half-cycle decay from the peak learning rate down to the floor."
+            "description": "Number of cosine decay cycles across training. Must be greater than 0. Defaults to 0.5, a single half-cycle decay from the peak learning rate down to the floor."
           },
           "warmup_ratio": {
             "type": "number",
@@ -3483,7 +6620,7 @@
           "max_grad_norm": {
             "type": "number",
             "minimum": 0,
-            "example": 2
+            "example": 1
           },
           "weight_decay": {
             "type": "number",
@@ -3537,13 +6674,21 @@
             "type": "string",
             "description": "Base model id from GET /autoscientist/models. By default, AutoScientist selects a suitable model. The resolved model is returned in the response `model` field."
           },
+          "warm_start": {
+            "description": "Train from your own checkpoint instead of the stock weights of `model`. `model` is required with it and must be the base the checkpoint was derived from: the checkpoint is checked against that base's architecture (layer count, hidden size, attention heads, vocabulary, …) before anything is launched, and a mismatch is rejected with 400 — a Qwen3-4B checkpoint cannot train on Qwen/Qwen3.5-4B. Evaluation compares each trained iteration against your checkpoint itself, not the stock `model`, so the win rate measures what training added. Before the first iteration trains, the checkpoint is prepared for serving so it can be evaluated; a checkpoint that cannot be served fails the run before any training is billed. For a LoRA adapter, training continues as LoRA with the adapter's own shape; hyperparams that contradict it are rejected.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicWarmStartDto"
+              }
+            ]
+          },
           "training_method": {
             "type": "string",
             "enum": [
               "instruction",
               "alignment"
             ],
-            "description": "Training objective. Pass `alignment` to train on preference pairs; the dataset must have been prepared with `training_type: preference_pairs`. An alignment run trains in two stages — supervised first, then preference — and this run reports the first until the second begins. Supplying `alignment` for any other dataset has no effect: there are no rejected responses to train against, so the run stays `instruction`. Omitted, it defaults to `instruction` unless an alignment run was already configured for this dataset in the dashboard."
+            "description": "Training objective. Pass `alignment` to train on preference pairs; the dataset must have been prepared with `training_type: preference_pairs`. By default an alignment run trains preference (DPO) only, from the base model; set `alignment_dpo_fraction` below 1 to add a supervised stage first, in which case this run reports that stage until the preference stage begins. Supplying `alignment` for any other dataset has no effect: there are no rejected responses to train against, so the run stays `instruction`. Omitted, it defaults to `instruction` unless an alignment run was already configured for this dataset in the dashboard."
           },
           "data_format": {
             "type": "string",
@@ -3600,15 +6745,48 @@
           },
           "target_win_rate": {
             "type": "number",
-            "description": "Target win rate for the AutoScientist loop (between 0.5 and 1 inclusive). Defaults to 0.7 for small models and 0.8 for larger models. The resolved value is returned in the response `target_win_rate` field.",
+            "description": "Target win rate for the AutoScientist loop (between 0.5 and 1 inclusive). Defaults to 0.7 for small models, 0.8 for larger Gemma models, and 0.9 for other larger models. The resolved value is returned in the response `target_win_rate` field.",
             "minimum": 0.5,
             "maximum": 1,
             "exclusiveMinimum": false,
             "exclusiveMaximum": false
+          },
+          "alignment_dpo_fraction": {
+            "type": "number",
+            "description": "Alignment runs only: share (0 to 1) of the preference pairs, after the evaluation holdout, that train the preference (DPO) stage. The rest train a supervised stage on the chosen responses first. 1 (default) trains preference only, from the base model; 0 trains supervised only; anything in between runs supervised, then preference. Ignored for `instruction` runs. The resolved value is returned in the response `alignment_dpo_fraction` field.",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 1
           }
         },
         "required": [
           "dataset_id"
+        ]
+      },
+      "PublicWarmStartWeightsDto": {
+        "type": "object",
+        "properties": {
+          "hf_repo": {
+            "type": "string",
+            "description": "Normalized Hugging Face repo, `owner/repo`."
+          },
+          "revision": {
+            "type": "string",
+            "description": "Commit SHA the run trains from, resolved when it was created."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "full",
+              "lora_adapter"
+            ],
+            "description": "`full` for a full-weights checkpoint; `lora_adapter` for a LoRA adapter, whose `lora_r`, `lora_alpha`, `lora_dropout` and `lora_trainable_modules` are fixed for every iteration."
+          }
+        },
+        "required": [
+          "hf_repo",
+          "revision",
+          "kind"
         ]
       },
       "PublicAutoScientistRunDto": {
@@ -3673,6 +6851,11 @@
             ],
             "description": "The objective this run is training. Resolved at creation — a requested `alignment` is downgraded to `instruction` when the dataset is not preference pairs, so read this back to confirm what actually runs."
           },
+          "alignment_dpo_fraction": {
+            "type": "number",
+            "nullable": true,
+            "description": "Alignment runs: the resolved share of preference pairs that trained the preference (DPO) stage; the rest trained a supervised stage first. 1 means preference only, 0 supervised only. Null for `instruction` runs."
+          },
           "best_hyperparams": {
             "nullable": true,
             "description": "Hyperparameters that produced the best iteration so far, and the ones the downloadable artifact was trained with. Null until an iteration completes.",
@@ -3688,6 +6871,15 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/PublicTrainingColumnMappingDto"
+              }
+            ]
+          },
+          "warm_start": {
+            "nullable": true,
+            "description": "The custom checkpoint this run trains from, with the commit it was pinned to. Null when the run trains from the stock `model` weights.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicWarmStartWeightsDto"
               }
             ]
           },
@@ -3712,8 +6904,10 @@
           "max_iterations",
           "target_win_rate",
           "training_method",
+          "alignment_dpo_fraction",
           "best_hyperparams",
           "column_mapping",
+          "warm_start",
           "download_available"
         ]
       },
@@ -3726,7 +6920,7 @@
           },
           "model": {
             "type": "string",
-            "description": "Base model id from GET /autoscientist/models to tune for. Omit to size the recommendation against the model POST /autoscientist selects for this dataset; the resolved id is returned in the response `model` field. That pick reads the columns already selected for the dataset, so a create request supplying `column_mapping.reasoning_trace` can resolve a different model. Pass the returned `model` back on create to pin it."
+            "description": "Base model id from GET /autoscientist/models to tune for. Omit to size the recommendation against the model POST /autoscientist selects for this dataset; the resolved id is returned in the response `model` field. That pick assumes no `column_mapping`, so a create request supplying `column_mapping.reasoning_trace` can resolve a different model. Pass the returned `model` back on create to pin it."
           },
           "augmentation_domain_rows": {
             "type": "number",
@@ -3802,13 +6996,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "train_with_reasoning": {
+            "type": "boolean",
+            "description": "Whether this model trains on reasoning traces. When false, mapping a `column_mapping.reasoning_trace` on this model is rejected rather than trained without the trace."
           }
         },
         "required": [
           "id",
           "display_name",
           "methods",
-          "training_types"
+          "training_types",
+          "train_with_reasoning"
         ]
       },
       "PublicTrainingModelListDto": {
@@ -3842,6 +7041,264 @@
         },
         "required": [
           "runs"
+        ]
+      },
+      "PublicCreateStackDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Display name. The stack is called through `model_id`, which is derived from the name, so renaming a stack changes its `model_id`. Defaults to the model name and a number."
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "The model the stack serves: a hosted model `id` from `GET /models?type=hosted`.",
+            "example": "glm-5.2"
+          },
+          "tools": {
+            "maxItems": 64,
+            "description": "Tools the stack runs on each request, by `server_label` from `GET /tools`, plus `web_search` and `code_execution`. Omitted: `web_search` and `code_execution`, the ones you can run now. Send `[]` for none.",
+            "example": [
+              "slack"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "agentic_memory": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether requests to the stack use agentic memory unless they set it themselves. Teams with zero data retention cannot turn it on."
+          },
+          "self_improvement": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether requests to the stack use self-improvement unless they set it themselves."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive"
+            ],
+            "default": "active",
+            "description": "Create the stack `inactive` to turn it on later."
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "A key you choose for this create. Sending the same key again returns the stack it created instead of making a second one."
+          }
+        },
+        "required": [
+          "model"
+        ]
+      },
+      "PublicStackToolDto": {
+        "type": "object",
+        "properties": {
+          "server_label": {
+            "type": "string",
+            "example": "slack"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "enabled",
+              "needs_connection",
+              "unavailable"
+            ],
+            "description": "`enabled` runs on requests to the stack. `needs_connection` waits for you to connect the account the tool acts as. `unavailable` is not available to you, e.g. not on your plan."
+          }
+        },
+        "required": [
+          "server_label",
+          "status"
+        ]
+      },
+      "PublicStackDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "stack"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name. The stack is called through `model_id`, which is derived from the name, so renaming a stack changes its `model_id`.",
+            "example": "Support bot"
+          },
+          "model_id": {
+            "type": "string",
+            "description": "What to pass as `model` to POST /responses to call the stack. Use it as is.",
+            "example": "stack/support-bot"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "inactive"
+            ],
+            "description": "`active` serves requests, `inactive` keeps its configuration but refuses them. `draft` is a stack started in the dashboard whose configuration is not finished."
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "description": "The model the stack serves. Null only for a draft without one yet.",
+            "example": "glm-5.2"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicStackToolDto"
+            }
+          },
+          "agentic_memory": {
+            "type": "boolean",
+            "description": "Whether requests to the stack use agentic memory unless they set it themselves. Teams with zero data retention cannot turn it on."
+          },
+          "self_improvement": {
+            "type": "boolean",
+            "description": "Whether requests to the stack use self-improvement unless they set it themselves."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "model_id",
+          "status",
+          "model",
+          "tools",
+          "agentic_memory",
+          "self_improvement",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "PublicStackListDto": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "list"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicStackDto"
+            }
+          },
+          "first_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "last_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "Pass as `after` to read the next page."
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "first_id",
+          "last_id",
+          "has_more"
+        ]
+      },
+      "PublicUpdateStackDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Display name. The stack is called through `model_id`, which is derived from the name, so renaming a stack changes its `model_id`."
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "The model the stack serves: a hosted model `id` from `GET /models?type=hosted`."
+          },
+          "tools": {
+            "maxItems": 64,
+            "description": "Tools the stack runs on each request, by `server_label` from `GET /tools`, plus `web_search` and `code_execution`. Replaces the whole selection; send `[]` for none.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "agentic_memory": {
+            "type": "boolean",
+            "description": "Whether requests to the stack use agentic memory unless they set it themselves. Teams with zero data retention cannot turn it on."
+          },
+          "self_improvement": {
+            "type": "boolean",
+            "description": "Whether requests to the stack use self-improvement unless they set it themselves."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive"
+            ],
+            "description": "`active` puts the stack in service, `inactive` takes it out. A draft needs a model before it can be active, and stays a draft when turned off."
+          }
+        }
+      },
+      "PublicStackDeletedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "stack.deleted"
+            ]
+          },
+          "deleted": {
+            "type": "boolean",
+            "example": true,
+            "description": "Always `true`."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "deleted"
         ]
       },
       "PublicInventSubdomainDto": {
@@ -3949,8 +7406,25 @@
             "minimum": 1,
             "example": 1000
           },
+          "translate": {
+            "description": "Translate a sample of the generated rows into further languages, adding one row per sampled row and language. Combines with `localize`. Credits are billed on the POST-expansion row count, so setting this quotes and charges above `rows`. Cannot be combined with `language_expansion`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicTranslateTargetsDto"
+              }
+            ]
+          },
+          "localize": {
+            "description": "Localize a sample of the generated rows to country/language pairs, adding one row per sampled row and pair. Combines with `translate`. Credits are billed on the POST-expansion row count. Cannot be combined with `language_expansion`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicLocalizeTargetsDto"
+              }
+            ]
+          },
           "language_expansion": {
-            "description": "Optionally translate or localize the generated rows into further languages. Credits are billed on the POST-expansion row count, so setting this quotes and charges above `rows`. `sample_rate` (0-1) is the share of rows expanded.",
+            "deprecated": true,
+            "description": "Deprecated: use `translate` and `localize`, which can be combined. Optionally translate or localize the generated rows into further languages. Credits are billed on the POST-expansion row count, so setting this quotes and charges above `rows`. `sample_rate` (0-1) is the share of rows expanded.",
             "nullable": true,
             "allOf": [
               {
@@ -3983,6 +7457,43 @@
         },
         "required": [
           "rows"
+        ]
+      },
+      "PublicInventConstraintsDto": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "Language rows are generated in: the one `dataset_prompt` asks for, otherwise English. `translate` and `localize` add rows in other languages on top.",
+            "example": "German"
+          },
+          "prompt": {
+            "description": "Rules the generation is instructed to apply to every prompt, as read from `dataset_prompt`. Empty when it states none.",
+            "example": [
+              "Length: under 20 words"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "completion": {
+            "description": "Rules the generation is instructed to apply to every completion, as read from `dataset_prompt`. Empty when it states none.",
+            "example": [
+              "Length: under 80 words",
+              "Tone: friendly",
+              "no disclaimers"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "language",
+          "prompt",
+          "completion"
         ]
       },
       "PublicInventedDatasetDto": {
@@ -4039,6 +7550,32 @@
             "nullable": true,
             "example": 1000
           },
+          "dataset_description": {
+            "type": "string",
+            "description": "The description rows are selected and generated for: your `dataset_prompt` as the generation read it, or a description written from your domains and subdomains when you sent none. Null on an estimate.",
+            "nullable": true,
+            "example": "Customer support replies for a SaaS billing product. Users ask short questions."
+          },
+          "constraints": {
+            "description": "The language and rules read from `dataset_prompt` that the generation is instructed to apply. Null exactly when `constraints_status` is null.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicInventConstraintsDto"
+              }
+            ]
+          },
+          "constraints_status": {
+            "type": "string",
+            "description": "How reading `constraints` from `dataset_prompt` went. `applied`: they were read and the generation runs with them. `none`: the prompt asks for no particular rules or language. `failed`: they could not be read, so the generation runs in English without any. Null when this is not known: on an estimate, while a generation is still starting, and for one started before this field existed.",
+            "enum": [
+              "applied",
+              "none",
+              "failed"
+            ],
+            "nullable": true,
+            "example": "applied"
+          },
           "status": {
             "type": "string",
             "description": "Lifecycle status, or null on an estimate. A fresh generation is always `running`; poll `GET /datasets/{dataset_id}` until it reports `succeeded` or `failed`.",
@@ -4078,6 +7615,9 @@
           "domains",
           "subdomains",
           "rows",
+          "dataset_description",
+          "constraints",
+          "constraints_status",
           "status",
           "created_at",
           "estimated_credits",
@@ -4483,7 +8023,7 @@
           },
           "alignment": {
             "type": "boolean",
-            "description": "Whether this run went through alignment training — an SFT stage followed by a DPO (preference) stage. True when the ranked run is the DPO stage of such a pipeline, or the SFT stage with a DPO stage linked to it. False for a standalone SFT run and for a one-shot DPO run with no SFT stage. Never null: a row is either aligned or it is not.\n\nDescriptive only — it does not affect eligibility, rank, or `domain_win_rate_pct`. It does determine which stage `task_win_rate_pct` comes from.",
+            "description": "Whether this run went through alignment training — a DPO (preference) stage, with or without an SFT stage before it. True when the ranked run is the DPO stage of an SFT→DPO pipeline, the SFT stage with a DPO stage linked to it, or a DPO-only alignment run. False for a standalone SFT run, an SFT-only alignment run, and a one-shot DPO run. Never null: a row is either aligned or it is not.\n\nDescriptive only — it does not affect eligibility, rank, or `domain_win_rate_pct`. It does determine which stage `task_win_rate_pct` comes from.",
             "example": true
           },
           "score": {
@@ -4563,6 +8103,1020 @@
           "pagination",
           "data",
           "generated_at"
+        ]
+      },
+      "HostedModelDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Model identifier accepted by the responses endpoint.",
+            "example": "qwen3.5-397b"
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix timestamp when the model was created.",
+            "example": 1750000000
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "model"
+            ],
+            "example": "model"
+          },
+          "owned_by": {
+            "type": "string",
+            "description": "Organization that owns the model.",
+            "example": "platform"
+          },
+          "display_name": {
+            "type": "string",
+            "description": "Human-readable name, when the model is one the platform catalogues.",
+            "nullable": true,
+            "example": "Qwen 3.5 397B"
+          },
+          "shutdown_date": {
+            "type": "string",
+            "description": "Date when the model will be shut down, if announced.",
+            "nullable": true,
+            "example": null
+          }
+        },
+        "required": [
+          "id",
+          "created",
+          "object",
+          "owned_by"
+        ]
+      },
+      "ListModelsResponseDto": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "list"
+            ],
+            "example": "list"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostedModelDto"
+            }
+          }
+        },
+        "required": [
+          "object",
+          "data"
+        ]
+      },
+      "ResponseOutputContentDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Content part type: `output_text` for reply text, `refusal` for a refusal.",
+            "example": "output_text"
+          },
+          "text": {
+            "type": "string",
+            "description": "The reply text, on an `output_text` part.",
+            "example": "Once upon a time, a unicorn drifted to sleep on a cloud."
+          },
+          "refusal": {
+            "type": "string",
+            "description": "The refusal message, on a `refusal` part."
+          },
+          "annotations": {
+            "type": "array",
+            "description": "Citations into `text`: `file_citation` for a file search source and `url_citation` (with `url` and `title`) for a web search source. Each covers its `[S#]` bracket and carries its `citation_id`.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "ResponseOutputItemDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Item type, such as `message`, `reasoning`, `function_call`, `mcp_call`, `file_search_call`, `web_search_call`, `code_execution_call`, `tool_search_call` or `tool_search_output`. Fields beyond the ones listed depend on the type. On a self-improving stack, the model can search with `tool_retriever` for hosted MCP tools that were not loaded up front; each search is a `tool_search_call` followed by a `tool_search_output`.",
+            "example": "message"
+          },
+          "id": {
+            "type": "string",
+            "description": "Identifier of the output item."
+          },
+          "status": {
+            "type": "string",
+            "description": "Status of the item, such as `completed` or `in_progress`. A `code_execution_call` is `completed`, `failed` or `timed_out`.",
+            "example": "completed"
+          },
+          "role": {
+            "type": "string",
+            "description": "Author of a `message` item.",
+            "enum": [
+              "assistant"
+            ]
+          },
+          "content": {
+            "description": "Content parts of a `message` item.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResponseOutputContentDto"
+            }
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the tool called, on `function_call`, `mcp_call` and `mcp_approval_request` items.",
+            "example": "get_weather"
+          },
+          "arguments": {
+            "description": "JSON-encoded arguments for the tool, on `function_call`, `mcp_call` and `mcp_approval_request` items. On a `tool_search_call` item, the search as an object, e.g. `{\"query\": \"search Slack messages\"}`.",
+            "oneOf": [
+              {
+                "type": "string",
+                "example": "{\"city\":\"Paris\"}"
+              },
+              {
+                "type": "object",
+                "additionalProperties": true
+              }
+            ]
+          },
+          "call_id": {
+            "type": "string",
+            "description": "Identifier to answer a `function_call` with: send it back as the `call_id` of a `function_call_output` input item. On `tool_search_call` and `tool_search_output` items, it pairs a search with its result.",
+            "example": "call_123"
+          },
+          "server_label": {
+            "type": "string",
+            "description": "Label of the MCP server, on `mcp_call`, `mcp_approval_request` and `mcp_list_tools` items.",
+            "example": "docs"
+          },
+          "execution": {
+            "type": "string",
+            "description": "Where a tool search ran, on `tool_search_call` and `tool_search_output` items. Searches Adaption runs are `server`.",
+            "enum": [
+              "server",
+              "client"
+            ]
+          },
+          "approval_request_id": {
+            "type": "string",
+            "description": "The approval request this `mcp_call` answers, if it needed approval.",
+            "nullable": true
+          },
+          "output": {
+            "type": "string",
+            "description": "What the tool returned, on an `mcp_call` item.",
+            "nullable": true
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the tool call failed, on `mcp_call` and `mcp_list_tools` items.",
+            "nullable": true
+          },
+          "tools": {
+            "type": "array",
+            "description": "Tools the server offers, on an `mcp_list_tools` item. On a `tool_search_output` item, the tools the search loaded, as function definitions.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "summary": {
+            "type": "array",
+            "description": "Summary parts of a `reasoning` item, each with `type` and `text`.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "encrypted_content": {
+            "type": "string",
+            "description": "Opaque reasoning state to replay in a later request, on a `reasoning` item.",
+            "nullable": true
+          },
+          "queries": {
+            "description": "Search queries, on a `file_search_call` item.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "action": {
+            "type": "object",
+            "description": "The search on a `web_search_call` item: `type`, `query`, `queries` and `sources` (the result URLs).",
+            "additionalProperties": true
+          },
+          "results": {
+            "type": "array",
+            "description": "Matched chunks on a `file_search_call` item, or search results on a `web_search_call` item (`citation_id`, `title`, `url`, and when available `summary`, `highlights`, `published_date`, `author`). Send the item back unchanged to replay it without a new search.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "nullable": true
+          },
+          "session_id": {
+            "type": "string",
+            "description": "Sandbox session of a `code_execution_call` item. Send it as the `session_id` of a `code_execution` tool to keep its files."
+          },
+          "execution_id": {
+            "type": "string",
+            "description": "Identifier of the run, on a `code_execution_call` item."
+          },
+          "language": {
+            "type": "string",
+            "description": "Language of the code, on a `code_execution_call` item.",
+            "enum": [
+              "python",
+              "javascript",
+              "typescript",
+              "bash"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "Code the model ran, on a `code_execution_call` item."
+          },
+          "exit_code": {
+            "type": "integer",
+            "description": "Exit code of the program, on a `code_execution_call` item. Null when the program did not run.",
+            "nullable": true
+          },
+          "stdout": {
+            "type": "string",
+            "description": "Standard output, on a `code_execution_call` item."
+          },
+          "stderr": {
+            "type": "string",
+            "description": "Standard error, on a `code_execution_call` item, or why the run failed."
+          },
+          "stdout_truncated": {
+            "type": "boolean",
+            "description": "Whether `stdout` was cut to the output limit."
+          },
+          "stderr_truncated": {
+            "type": "boolean",
+            "description": "Whether `stderr` was cut to the output limit."
+          },
+          "sandbox_reused": {
+            "type": "boolean",
+            "description": "Whether the run reused a sandbox from an earlier run in the session."
+          },
+          "timing": {
+            "type": "object",
+            "description": "Run timing in milliseconds, on a `code_execution_call` item: `sandbox_ms`, `execution_ms` and `total_ms`.",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "ResponseErrorDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "server_error"
+          },
+          "message": {
+            "type": "string",
+            "example": "The model provider could not complete the request."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "ResponseIncompleteDetailsDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why the response is incomplete.",
+            "example": "max_output_tokens"
+          }
+        }
+      },
+      "ResponseUsageDto": {
+        "type": "object",
+        "properties": {
+          "input_tokens": {
+            "type": "integer",
+            "example": 36
+          },
+          "output_tokens": {
+            "type": "integer",
+            "example": 87
+          },
+          "total_tokens": {
+            "type": "integer",
+            "example": 123
+          },
+          "input_tokens_details": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "cached_tokens": 0
+            }
+          },
+          "output_tokens_details": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "reasoning_tokens": 0
+            }
+          },
+          "cost": {
+            "type": "number",
+            "description": "Cost of the request in US dollars. Missing when a model call did not report its cost.",
+            "example": 0.0012
+          }
+        },
+        "required": [
+          "input_tokens",
+          "output_tokens",
+          "total_tokens"
+        ]
+      },
+      "ResponseObjectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "resp_123"
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "response"
+            ],
+            "example": "response"
+          },
+          "created_at": {
+            "type": "integer",
+            "description": "Unix timestamp (in seconds) when the response was created.",
+            "example": 1750000000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "failed",
+              "in_progress",
+              "cancelled",
+              "queued",
+              "incomplete"
+            ],
+            "example": "completed"
+          },
+          "model": {
+            "type": "string",
+            "description": "Public name of the model that generated the response.",
+            "example": "qwen3.5-397b"
+          },
+          "output": {
+            "description": "Items the model generated, in order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResponseOutputItemDto"
+            }
+          },
+          "output_text": {
+            "type": "string",
+            "description": "The text of every `output_text` part in `output`, joined. Reasoning and tool calls are excluded.",
+            "example": "Once upon a time, a unicorn drifted to sleep on a cloud."
+          },
+          "error": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponseErrorDto"
+              }
+            ]
+          },
+          "incomplete_details": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponseIncompleteDetailsDto"
+              }
+            ]
+          },
+          "usage": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponseUsageDto"
+              }
+            ]
+          },
+          "previous_response_id": {
+            "type": "string",
+            "description": "The response this one continues, if any.",
+            "nullable": true
+          },
+          "store": {
+            "type": "boolean",
+            "description": "Whether the response is stored for later retrieval."
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "model",
+          "output",
+          "output_text"
+        ]
+      },
+      "ResponseStreamEventDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Event type, such as `response.created`, `response.output_text.delta` or `response.completed`. Fields beyond the ones listed depend on the type.",
+            "example": "response.output_text.delta"
+          },
+          "sequence_number": {
+            "type": "integer",
+            "example": 4
+          },
+          "response": {
+            "description": "The response so far, on `response.*` lifecycle events.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponseObjectDto"
+              }
+            ]
+          },
+          "delta": {
+            "type": "string",
+            "description": "The text added, on `*.delta` events.",
+            "example": "Once"
+          },
+          "item": {
+            "description": "The output item, on `response.output_item.*` events.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponseOutputItemDto"
+              }
+            ]
+          },
+          "output_index": {
+            "type": "integer",
+            "example": 0
+          },
+          "item_id": {
+            "type": "string",
+            "description": "Identifier of the output item the event belongs to."
+          },
+          "content_index": {
+            "type": "integer",
+            "example": 0
+          },
+          "text": {
+            "type": "string",
+            "description": "The complete text, on `*.done` text events."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "ResponseInputMessageDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant",
+              "system",
+              "developer"
+            ],
+            "example": "user"
+          },
+          "content": {
+            "description": "Text, or an array of content parts: input_text, input_image (image_url as an https or base64 data URL), or input_file (file_url, or filename with base64 file_data). Which parts a model accepts depends on the model; one that cannot read a part returns 400. input_file.file_id is not supported.",
+            "oneOf": [
+              {
+                "type": "string",
+                "example": "What was my previous question?"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "example": [
+                  {
+                    "type": "input_text",
+                    "text": "What is in this image?"
+                  },
+                  {
+                    "type": "input_image",
+                    "image_url": "https://example.com/photo.jpg"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ]
+      },
+      "McpRequestToolDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "mcp"
+            ],
+            "example": "mcp"
+          },
+          "server_label": {
+            "type": "string",
+            "description": "Label used to identify this MCP server in tool calls. For hosted tools, use a catalog id from GET /tools.",
+            "example": "slack"
+          },
+          "authorization": {
+            "type": "string",
+            "description": "Authorization for this request. For server_url tools, this exact value is forwarded as the Authorization header. For hosted tools, it is the connector credential used instead of the stored connection. Never stored, logged or echoed back.",
+            "writeOnly": true
+          },
+          "server_url": {
+            "type": "string",
+            "description": "Caller-provided public HTTPS MCP endpoint. Adaption calls it directly.",
+            "example": "https://mcp.example.com/mcp"
+          },
+          "server_description": {
+            "type": "string",
+            "description": "Description of a caller-provided remote MCP server.",
+            "maxLength": 4096
+          },
+          "allowed_tools": {
+            "description": "Narrow the connector's tools: an array of tool names, or { tool_names?, read_only? }. Every name must be a tool the connector exposes.",
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "tool_names": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "read_only": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            ]
+          },
+          "require_approval": {
+            "description": "Which calls wait for your approval: 'always', 'never', or { always?, never? } tool filters. Unset uses the saved tool permission, which defaults to allow without approval. A call that needs approval ends the response with an `mcp_approval_request` item; replay the output with an `mcp_approval_response` input item to continue.",
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "always",
+                  "never"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "always": {
+                    "type": "object",
+                    "properties": {
+                      "tool_names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "read_only": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "never": {
+                    "type": "object",
+                    "properties": {
+                      "tool_names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "read_only": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "server_label"
+        ]
+      },
+      "FileSearchToolDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "file_search"
+            ],
+            "example": "file_search"
+          },
+          "dataset_ids": {
+            "description": "Adapted dataset identifiers to search. Omit with `model: stack/<slug>` to use the datasets configured on that stack.",
+            "minItems": 1,
+            "maxItems": 32,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "search_mode": {
+            "type": "string",
+            "description": "Retrieval strategy. Vector is the backward-compatible default; lexical uses BM25; hybrid fuses both.",
+            "enum": [
+              "vector",
+              "lexical",
+              "hybrid"
+            ],
+            "default": "vector"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "WebSearchToolFiltersDto": {
+        "type": "object",
+        "properties": {
+          "allowed_domains": {
+            "description": "Only return results from these domains or their subdomains, e.g. `openai.com`. A leading `https://` or `*.` is allowed; paths and ports are not.",
+            "maxItems": 100,
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "WebSearchToolUserLocationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "approximate"
+            ],
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "description": "Two-letter ISO country code. Results are biased towards this country.",
+            "example": "US",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "description": "Accepted for compatibility; not used yet.",
+            "nullable": true
+          },
+          "region": {
+            "type": "string",
+            "description": "Accepted for compatibility; not used yet.",
+            "nullable": true
+          },
+          "timezone": {
+            "type": "string",
+            "description": "Accepted for compatibility; not used yet.",
+            "nullable": true
+          }
+        }
+      },
+      "WebSearchToolDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "web_search"
+            ],
+            "example": "web_search"
+          },
+          "filters": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WebSearchToolFiltersDto"
+              }
+            ]
+          },
+          "search_context_size": {
+            "type": "string",
+            "description": "How many search results the model gets per search: low 3, medium 5, high 10.",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "default": "medium"
+          },
+          "user_location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WebSearchToolUserLocationDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "CodeExecutionToolDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "code_execution"
+            ],
+            "example": "code_execution"
+          },
+          "session_id": {
+            "type": "string",
+            "description": "Opaque session identifier. Reuse it across responses to retain files in the same owner-scoped sandbox. Omit it for a session scoped to this response.",
+            "maxLength": 256
+          },
+          "session_mode": {
+            "type": "string",
+            "enum": [
+              "persistent",
+              "ephemeral"
+            ],
+            "default": "persistent",
+            "description": "Persistent retains files until the idle/lifetime limit; ephemeral destroys the sandbox after each call."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "CreateResponseDto": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "Hosted model identifier, or `stack/<slug>` to call one of your inference stacks (`stack:<slug>` is still accepted). A stack supplies its model and default tools; explicitly requested MCP tools must be enabled on the stack, while file_search can name any of the caller's authorized adapted datasets.",
+            "example": "qwen3.5-397b"
+          },
+          "input": {
+            "description": "Text input, or an ordered array of messages and items replayed from earlier responses. May be omitted when previous_response_id supplies stored conversation history.",
+            "oneOf": [
+              {
+                "type": "string",
+                "example": "Explain why the sky appears blue."
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseInputMessageDto"
+                    },
+                    {
+                      "type": "object",
+                      "description": "An item replayed from an earlier response: message, reasoning, mcp_list_tools, mcp_call, mcp_approval_request, or mcp_approval_response.",
+                      "additionalProperties": true
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "instructions": {
+            "type": "string",
+            "description": "System-level instructions for the model.",
+            "example": "Answer clearly and concisely."
+          },
+          "agentic_memory": {
+            "type": "boolean",
+            "description": "Use agentic memory for this request: relevant memories from earlier turns with this stack are added to the model instructions, and the turn may be used to build new memories. Omitted or null uses the stack's agentic memory setting; requests that do not name a stack default to false.",
+            "example": true
+          },
+          "self_improvement": {
+            "type": "boolean",
+            "description": "Enable self-improvement for this request. Omitted or null uses the stack's setting. Only stack models accept true.",
+            "example": true
+          },
+          "max_output_tokens": {
+            "type": "integer",
+            "description": "Maximum number of tokens the model may generate.",
+            "minimum": 1,
+            "example": 1024
+          },
+          "temperature": {
+            "type": "number",
+            "description": "Sampling temperature.",
+            "minimum": 0,
+            "maximum": 2,
+            "example": 0.7
+          },
+          "stream": {
+            "type": "boolean",
+            "description": "Whether to stream semantic response events using server-sent events.",
+            "default": false,
+            "example": true
+          },
+          "tools": {
+            "type": "array",
+            "description": "Responses API tools. Catalog MCP entries are hosted by Adaption; MCP entries with server_url are called by Adaption with caller-owned authorization; file_search runs over authorized adapted datasets; web_search searches the public web; code_execution runs in an owner-scoped, network-blocked sandbox. With `model: stack/<slug>`, omitted tools means the stack's configured tools (none when tool_choice is \"none\"), and an empty array means no tools; requested hosted MCP labels must be enabled on the stack, and file_search uses the stack dataset scope when dataset_ids is omitted. connector_id MCP tools are not supported.",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/McpRequestToolDto"
+                },
+                {
+                  "$ref": "#/components/schemas/FileSearchToolDto"
+                },
+                {
+                  "$ref": "#/components/schemas/WebSearchToolDto"
+                },
+                {
+                  "$ref": "#/components/schemas/CodeExecutionToolDto"
+                },
+                {
+                  "type": "object",
+                  "description": "Another OpenAI-compatible Responses tool forwarded to the model provider.",
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "not": {
+                        "enum": [
+                          "mcp",
+                          "file_search",
+                          "web_search",
+                          "code_execution"
+                        ]
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              ]
+            }
+          },
+          "max_tool_calls": {
+            "type": "integer",
+            "description": "Maximum number of first-party and MCP tool calls to run for this response. Once reached, the model is asked to answer without calling more tools.",
+            "minimum": 1,
+            "maximum": 64,
+            "example": 8
+          },
+          "store": {
+            "type": "boolean",
+            "description": "Whether Adaption should retain this response for later use with previous_response_id. Adaption defaults to false, unlike OpenAI, so retention requires explicitly setting store to true. A stored response is kept for 30 days from its creation, then deleted. When an ancestor was deleted, previous_response_id still works, but the replayed history starts at the oldest response still stored. To keep the full context, resend it with previous_response_id set to null.",
+            "example": false,
+            "default": false
+          },
+          "previous_response_id": {
+            "type": "string",
+            "description": "A previously stored response whose input and output should precede this turn."
+          },
+          "background": {
+            "type": "boolean",
+            "description": "Background execution is incompatible with the hosted-tool loop. Only false is accepted.",
+            "example": false,
+            "default": false
+          },
+          "tool_choice": {
+            "description": "How the model may use the attached tools. Omitted or `auto`, the model decides whether and how to call them. `none` forbids tools entirely. Naming a function demands that call: use `{ \"type\": \"function\", \"name\": \"file_search\" }` when an answer must be grounded in the attached datasets, or name `code_execution` when execution is required. The response fails if the model omits a demanded call.",
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "none"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "function"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "name"
+                ]
+              }
+            ],
+            "example": "auto"
+          }
+        },
+        "required": [
+          "model"
+        ]
+      },
+      "ResponsesErrorDetailDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "The model provider could not complete the request."
+          },
+          "type": {
+            "type": "string",
+            "example": "server_error"
+          },
+          "param": {
+            "type": "string",
+            "nullable": true
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "usage": {
+            "description": "Usage of the model calls that finished before a tool-loop turn failed. Present only when one of them reported usage.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponseUsageDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "message",
+          "type",
+          "param",
+          "code"
+        ]
+      },
+      "ResponsesErrorDto": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ResponsesErrorDetailDto"
+          }
+        },
+        "required": [
+          "error"
         ]
       }
     }
