@@ -269,7 +269,7 @@ print(response.output_text)
   `"never"` only for servers you trust.
 </Callout>
 
-When a call needs approval, the response ends with an `mcp_approval_request`. Replay the response output with an `mcp_approval_response` to continue:
+When a call needs approval, the response ends with an `mcp_approval_request`. Replay the response output with an `mcp_approval_response` to continue. The model can ask again, so repeat until no requests are left:
 
 ```python
 from typing import Any
@@ -292,29 +292,31 @@ history: list[Any] = [
     },
 ]
 
-response = client.responses.create(
-    model="qwen3.5-397b",
-    input=history,
-    tools=tools,
-)
+while True:
+    response = client.responses.create(
+        model="qwen3.5-397b",
+        input=history,
+        tools=tools,
+    )
+    approvals = [
+        item for item in response.output if item.type == "mcp_approval_request"
+    ]
+    if not approvals:
+        break
 
-history += response.output
-for item in response.output:
-    if item.type == "mcp_approval_request":
+    history += response.output
+    for item in approvals:
+        print(f"{item.server_label}: {item.name!r} {item.arguments!r}")
+        answer = input("Approve this call? [y/N] ")
         history.append(
             {
                 "type": "mcp_approval_response",
                 "approval_request_id": item.id,
-                "approve": True,
+                "approve": answer.strip().lower() == "y",
             }
         )
 
-final = client.responses.create(
-    model="qwen3.5-397b",
-    input=history,
-    tools=tools,
-)
-print(final.output_text)
+print(response.output_text)
 ```
 
 ### Hosted tools
