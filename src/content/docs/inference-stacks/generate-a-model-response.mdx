@@ -1,11 +1,11 @@
 ---
 title: Generate a model response
-description: Choose a model, continue conversations, stream output, use tools, and send image inputs with the Responses API.
+description: Choose a model, control reasoning, continue conversations, stream output, use tools, and send image inputs with the Responses API.
 ---
 
 import { Callout } from "@stainless-api/docs/components";
 
-Use `responses.create` to generate text from a model. This guide covers choosing a model, keeping conversation state, streaming output, adding tools, and sending image inputs.
+Use `responses.create` to generate text from a model. This guide covers choosing a model, controlling reasoning, keeping conversation state, streaming output, adding tools, and sending image inputs.
 
 ## Choose a model
 
@@ -51,6 +51,47 @@ Request parameters can override stack defaults:
 - A `file_search` entry without `dataset_ids` searches the stack's ready indexed datasets. Add `dataset_ids` to search specific datasets instead.
 
 See [Key concepts](/inference-stacks/key-concepts) for how each default is applied.
+
+## Control reasoning
+
+Models can reason before they answer. Reasoning tokens count towards the output limit, so a low limit can end the response before any answer text appears. If that happens, turn reasoning off, choose a lower level, or raise `max_output_tokens`.
+
+Set `reasoning.effort` to choose the level. `none` turns reasoning off on models that allow it:
+
+```python
+from adaption import Adaption
+
+client = Adaption()
+
+response = client.responses.create(
+    model="qwen3.5-397b",
+    input="Explain what an API rate limit is.",
+    extra_body={"reasoning": {"effort": "none"}},
+)
+
+print(response.output_text)
+```
+
+In Chat Completions, use `reasoning_effort` instead:
+
+```python
+completion = client.chat.completions.create(
+    model="qwen3.5-397b",
+    messages=[{"role": "user", "content": "Explain what an API rate limit is."}],
+    reasoning_effort="none",
+)
+
+print(completion.choices[0].message.content)
+```
+
+Levels and defaults vary by model, and some models return a `400` error for a level they do not support. See [Reasoning](/inference-stacks/models#reasoning) for the levels of each model.
+
+<Callout variant="note">
+  Model-specific switches such as `enable_thinking` and `thinking` are not
+  supported. Chat Completions rejects them, and the Responses API ignores them.
+</Callout>
+
+To see how many tokens a response spent on reasoning, read `usage.output_tokens_details.reasoning_tokens`, or `usage.completion_tokens_details.reasoning_tokens` in Chat Completions.
 
 ## Manage conversation state
 
