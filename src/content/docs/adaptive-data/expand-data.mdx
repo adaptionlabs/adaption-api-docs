@@ -1,6 +1,6 @@
 ---
 title: Expand your data
-description: Augment, translate, or localize rows to increase dataset size after import or adaptation.
+description: Augment, generate similar, translate, or localize rows to increase dataset size after import or adaptation.
 ---
 
 import { Callout } from "@stainless-api/docs/components";
@@ -53,20 +53,55 @@ except DatasetTimeout as exc:
     print(exc.resource_id, exc.last_status)
     raise
 
+if final.status != "succeeded":
+    raise RuntimeError(f"Dataset expansion failed: {final.error_data}")
+
 print(final.status, final.row_count)
 ```
 
-`wait_for_completion` backs off from 2 to 30 seconds and has a one-hour default timeout. A timeout stops waiting, not the expansion job. Call it again with the same dataset ID to resume tracking. The same wait applies after [`translate`](#translate-rows) and [`localize`](#localize-rows).
+`wait_for_completion` backs off from 2 to 30 seconds and has a one-hour default timeout. A timeout stops waiting, not the expansion job. Call it again with the same dataset ID to resume tracking. The helper returns for both `succeeded` and `failed`, so check the returned status before using the result. The same wait applies after [similar rows](#generate-similar-rows), [`translate`](#translate-rows) and [`localize`](#localize-rows).
 
 Omit either row parameter to skip that type of addition. Augmentation is billed on the rows retrieved. See the [`augment` reference](/api/python/resources/datasets/methods/augment) for current limits and request fields.
 
 <Callout variant="note">
-  `datasets.augment` works on text datasets whose topic mix can be determined.
-  It does not support image datasets. This is the same curated-pool operation as
-  `augmentation_domain_rows` and `augmentation_general_rows` on
+  Domain and general rows work on text datasets whose topic mix can be
+  determined. `datasets.augment` does not support image datasets. Domain and
+  general rows are the same curated-pool operation as `augmentation_domain_rows`
+  and `augmentation_general_rows` on
   [`autoscientist.create`](/autoscientist/data-augmentation). The AutoScientist
   path applies those rows at training time instead of writing a new dataset.
 </Callout>
+
+## Generate similar rows
+
+Pass `similar_rows` to [`datasets.augment`](/api/python/resources/datasets/methods/augment) to generate new rows in the style of your dataset instead of retrieving them from the pool. Adaptive Data reads a sample of your rows, works out their topics, language, and prompt and completion conventions, and generates new rows to match. Use it when the pool has little that looks like your data, or when you want more rows that follow your own format closely:
+
+```python
+estimate = client.datasets.augment(
+    dataset_id,
+    similar_rows=500,
+    estimate=True,
+)
+print(f"Estimated credits: {estimate.estimated_credits_consumed}")
+
+response = client.datasets.augment(dataset_id, similar_rows=500)
+print(response.dataset_id, response.status)
+```
+
+The new dataset holds your source rows plus the generated ones.
+
+`similar_rows` combines with `domain_rows` and `general_rows` in one call, and the new dataset holds all three kinds of row:
+
+```python
+response = client.datasets.augment(
+    dataset_id,
+    domain_rows=3_000,
+    general_rows=1_000,
+    similar_rows=500,
+)
+```
+
+Similar rows are billed at the same rate as pool rows, on the rows actually generated, up to `similar_rows`. A run that generates fewer rows than requested is charged only for those it delivers. Your plan may cap `similar_rows` per request; a request above the cap returns `400` with the limit in the body.
 
 ## Translate rows
 
@@ -138,7 +173,9 @@ For example, here are four rows from the `localize` call above, in file order. E
 | What do bees make?                             | `original`         | `original`             | `847c6b29-0287-4f8a-9f6b-5b7ed555d21b` |
 | ¿De qué color es el cielo en un día despejado? | `Spanish (Mexico)` | `es-Latn-MX`           | `48b7feb6-0c31-4402-9078-81932756debb` |
 
-Rows in a group are not guaranteed to be adjacent in the file. Pivot on `translation_join_id` to put each source row next to its variants, for example to build parallel text or to keep a row and its translations in the same train or evaluation split:
+Before downloading, [wait for the expanded dataset](#data-augmentation) and confirm that its status is `succeeded`.
+
+Rows in a group are not guaranteed to be adjacent in the file. Pivot on `translation_join_id` to put each source row next to its variants, for example to build parallel text or to keep a row and its translations in the same train or evaluation split. The example uses pandas, which is not installed with the SDK, so run `pip install pandas` first:
 
 ```python
 import pandas as pd
@@ -170,6 +207,13 @@ ae0e0cd4-672f-4fda-afd4-52597412ca94                 ¿Cuál es la capital de Fr
 
 `translation_join_id` carries through [`datasets.combine`](/adaptive-data/combine-datasets): rows that came from a translated or localized dataset keep their value, and rows from other sources have none.
 
+### Localization tips for structured tasks
+
+When you localize a raw (non-adapted) dataset, localized text is written to `original_prompt` and `original_completion` (not `enhanced_prompt` or `enhanced_completion`). For classification or structured-output datasets:
+
+- **Localize bare inputs:** If your training prompt wraps a short user utterance inside a long English instruction template, localize the bare utterances and re-apply the template afterward so target locales do not leave the utterance in English.
+- **Restore fixed output labels:** `localize` translates both prompts and completions. If completions are canonical enum labels (such as `play_music`), map them back from the `original` row via `translation_join_id` (pass `keep_default_na=False` in pandas if empty strings or `"None"` are valid labels).
+
 For recipes, preference pairs, row limits, and brand controls on an adaptation run, see [Configure Adaptive Data](/adaptive-data/configure-adaptive-data).
 
-The methods on this page each write a new dataset and leave the source unchanged. `datasets.adapt` also accepts a `language_expansion` setting; that path stores the setting on the dataset and expands rows inside its own adaptation run, without creating a new dataset. See the [`adapt` reference](/api/python/resources/datasets/methods/adapt) for that shape.
+The methods on this page each write a new dataset and leave the source unchanged. `datasets.adapt` also accepts `translate`, `localize` and `expand`, which add rows inside its own adaptation run without creating a new dataset. See [Add rows and languages to a run](/adaptive-data/configure-adaptive-data#add-rows-and-languages-to-a-run).
