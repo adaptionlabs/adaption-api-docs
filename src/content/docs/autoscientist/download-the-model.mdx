@@ -9,7 +9,7 @@ For `training_method="alignment"`, the download belongs to the DPO stage, or to 
 
 ## Stream the checkpoint
 
-[Retrieve the run](/api/python/resources/autoscientist/methods/get) first and verify that it completed and produced a downloadable checkpoint:
+[Retrieve the run](/api/python/resources/autoscientist/methods/get) first and verify that it completed and produced a downloadable checkpoint. Start in a fresh directory for each download. If a transfer fails, discard the incomplete archive and retry in another fresh directory.
 
 ```python
 from adaption import Adaption
@@ -27,21 +27,24 @@ if not run.download_available:
     raise RuntimeError("The checkpoint is not available for download")
 
 with client.autoscientist.with_streaming_response.download(run.id) as response:
-    response.stream_to_file("best-checkpoint.tar.zst")
+    if response.status_code != 200:
+        raise ValueError("Expected a full checkpoint download")
+    with open("best-checkpoint.tar.zst", "xb") as archive:
+        for chunk in response.iter_bytes():
+            archive.write(chunk)
 ```
 
-Using the streaming response avoids loading a large model archive into memory.
+Streaming avoids loading the archive into memory. Opening the file with `"xb"` prevents an existing archive from being overwritten.
 
 ## Unpack and inspect the archive
 
-Unpack a `.tar.zst` archive with `zstd` and `tar` (works across macOS and Linux):
+Use a fresh directory for each archive. Reusing a directory can leave adapter files from an older checkpoint. In Bash or Zsh on macOS or Linux, stop if either step fails and do not use a partially extracted directory.
 
 ```shell
-mkdir -p best-checkpoint
-zstd -dc best-checkpoint.tar.zst | tar -xf - -C best-checkpoint
+(set -o pipefail && mkdir best-checkpoint && zstd -dc best-checkpoint.tar.zst | tar -xf - -C best-checkpoint)
 ```
 
-On GNU `tar` (Linux), `tar --zstd -xf best-checkpoint.tar.zst -C best-checkpoint` also works. Python's built-in `tarfile` module on Python 3.13 and earlier cannot open Zstandard archives directly; use `zstd` or the `zstandard` package instead.
+Alternatively, with GNU `tar` (Linux), `mkdir best-checkpoint && tar --zstd -xf best-checkpoint.tar.zst -C best-checkpoint` also works. Python's built-in `tarfile` module on Python 3.13 and earlier cannot open Zstandard archives directly; use `zstd` or the `zstandard` package instead.
 
 A LoRA checkpoint typically contains:
 
@@ -57,10 +60,80 @@ To publish manually to Hugging Face, create an empty model repository and upload
 
 ## Prepare a LoRA checkpoint for serving
 
-Check three details in the unpacked folder before pointing an inference engine at it:
+Keep `best-checkpoint` unchanged as your reference. Make any edits in a separate working copy and load the adapter from that copy. Check these details before serving:
 
-- **`base_model_name_or_path`:** In `adapter_config.json`, `base_model_name_or_path` can reference a training-provider path rather than the public Hugging Face model ID. Update it to the public base model ID (such as `Qwen/Qwen3.5-4B`) and pass that ID explicitly when loading the adapter.
-- **LoRA rank up to `64`:** Check `"r"` in `adapter_config.json` and raise your inference server's maximum LoRA rank if its default is lower (for example `16`).
-- **Merging adapters when runtime LoRA is unsupported:** Check `target_modules` in `adapter_config.json`. If your inference server does not support runtime LoRA on all adapted layers, load the full base model class, merge with PEFT `merge_and_unload()`, and save the base model's tokenizer and processor files alongside the merged weights.
+- **Base weights:** Load the exact base weights used to train the adapter. If `base_model_name_or_path` in `adapter_config.json` points to an inaccessible provider path, change only that field in the working copy. Pass the verified model ID or local path explicitly when loading.
+- **LoRA rank:** Check `r` and any `rank_pattern` overrides in `adapter_config.json`. Set the server’s maximum LoRA rank high enough for the highest rank used.
+- **Merging adapters when runtime LoRA is unsupported:** Check `target_modules` in `adapter_config.json`. If your inference server does not support runtime LoRA on all adapted layers, load the matching base class and adapter, [verify the adapter](#verify-the-adapter-before-serving), then merge with PEFT `merge_and_unload()` and save the base model's tokenizer and processor files alongside the merged weights.
+
+### Verify the adapter before serving
+
+For a stock base, check `run.model` and confirm the revision against the training record. For a [full checkpoint warm start](/autoscientist/train-from-your-checkpoint), check `run.warm_start.hf_repo` and `run.warm_start.revision`. The stock model can have the same architecture but different weights. For an adapter warm start, the revision identifies the starting adapter. If you cannot confirm the underlying base revision, treat it as unverified.
+
+Choose the model class that matches the saved module paths. For example, a text-only loader can omit a language-model prefix used by a multimodal checkpoint. Investigate missing or unexpected adapter keys even when the loader returns a model.
+
+Use the following check **before merging or quantizing**. It assumes PyTorch, PEFT (tested with 0.22.0) and Safetensors, a loaded PEFT model with one active standard LoRA adapter, and a single weights file without saved embedding layers. Sharded weights or loaders that remap keys need a comparison suited to their format.
+
+Compare the original rank and scaling settings in `adapter_config.json` with the training configuration when available. Using the same incorrect settings as both the reference and the loaded configuration can hide an error. Preserve the order of `rank_pattern` and `alpha_pattern` entries when editing JSON. In PEFT 0.22.0, the first matching pattern wins. This check rejects any reordering, even when the patterns do not overlap.
+
+```python
+import json
+from pathlib import Path
+
+import torch
+from peft import get_peft_model_state_dict
+from safetensors.torch import load_file
+
+
+def verify_lora(model, checkpoint, reference, adapter_name="default"):
+    status = model.get_model_status()
+    if status.enabled is not True or status.active_adapters != [adapter_name]:
+        raise ValueError("Enable and select the intended adapter")
+    if status.merged_adapters:
+        raise ValueError("Verify the unmerged model")
+
+    config = model.peft_config[adapter_name]
+    for key in ("r", "lora_alpha", "use_rslora", "rank_pattern", "alpha_pattern"):
+        if key not in reference or reference[key] != getattr(config, key):
+            raise ValueError(f"Missing or mismatched LoRA setting: {key}")
+
+    for key in ("rank_pattern", "alpha_pattern"):
+        if list(reference[key].items()) != list(getattr(config, key).items()):
+            raise ValueError(f"LoRA pattern order mismatch: {key}")
+
+    expected = load_file(str(checkpoint / "adapter_model.safetensors"))
+    actual = get_peft_model_state_dict(
+        model, adapter_name=adapter_name, save_embedding_layers=False
+    )
+    if not expected:
+        raise ValueError("Empty adapter weights")
+    if expected.keys() != actual.keys():
+        missing = sorted(expected.keys() - actual.keys())[:1]
+        unexpected = sorted(actual.keys() - expected.keys())[:1]
+        raise ValueError(f"Adapter key examples: {missing=}, {unexpected=}")
+    for name, saved in expected.items():
+        loaded = actual[name].detach().cpu()
+        converted = saved.to(loaded.dtype)
+        if not all(torch.isfinite(t).all() for t in (saved, converted, loaded)):
+            raise ValueError(f"Non-finite adapter values at {name}")
+        if saved.shape != loaded.shape or not torch.equal(converted, loaded):
+            raise ValueError(f"Adapter mismatch at {name}")
+    return len(expected)
+```
+
+With the default adapter already active in your loaded PEFT model `model`, read the original files from `best-checkpoint`:
+
+```python
+checkpoint = Path("best-checkpoint")
+reference = json.loads((checkpoint / "adapter_config.json").read_text())
+model.eval()
+print(verify_lora(model, checkpoint, reference))
+```
+
+For a named adapter, select it and pass the same name as `adapter_name`. If a configuration field is absent, check the original training settings before proceeding.
+
+For a separate activity check, use several different prompts. For each, compare next-token logits on the same tokenized input with the adapter enabled and inside `with model.disable_adapter():`. Check `torch.isfinite(logits).all()` for both outputs before comparing them. Investigate non-finite or consistently unchanged scores, including an adapter with all-zero weights. The top token may stay the same even when the scores change.
+
+Matching stored weights at the loaded precision does not verify every layer’s runtime scaling. Low precision can round small values to zero. Compare with a known-good inference result when available and measure task quality separately on held-out examples.
 
 See the [`download` API reference](/api/python/resources/autoscientist/methods/download) for the current response.
