@@ -223,7 +223,7 @@ When you sign in with OAuth, you choose one Adaption organization. The client se
 The client is granted two scopes:
 
 - `adaption-mcp:read` — List and read datasets, evaluations, export links, retrieval indexes, models, AutoScientist runs, and stacks.
-- `adaption-mcp:write` — Import, combine, and index datasets, launch adaptation, augmentation, translation, localization, generation, and training, and create, update, and delete stacks. Includes `adaption-mcp:read`.
+- `adaption-mcp:write` — Import, combine, index, and publish datasets, launch adaptation, augmentation, translation, localization, generation, and training, and create, update, and delete stacks. Includes `adaption-mcp:read`.
 
 Access tokens expire after one hour, and the client refreshes them without asking you. After 30 days without use, sign in again. To switch organizations, sign in again from your client and choose the other organization.
 
@@ -246,6 +246,7 @@ API keys created in **Settings → API keys** have full access, including the MC
 - `combine_datasets` — Combine compatible datasets.
 - `index_dataset` — Index a dataset's text columns so `file_search` can search it. Calling it again with the same columns returns the existing index.
 - `get_dataset_retrieval_index` — Check a dataset's retrieval index until its status is `succeeded`. See [Index a dataset for search](/inference-stacks/index-a-dataset).
+- `publish_dataset` — Publish a ready dataset to your connected Hugging Face, Kaggle, or Google Sheets account. Requires `target_spec.private` (`true` for private on Builder or Enterprise plans, `false` for public). Poll `get_dataset_export_links` for the URL.
 
 ## Invent tools
 
