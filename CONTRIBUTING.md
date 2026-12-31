@@ -18,6 +18,7 @@ is wrong, open an issue naming the endpoint and what it should say.
 ## Set up the site
 
 You need Node.js 22.12 or newer and [pnpm](https://pnpm.io/).
+
 ```sh
 pnpm install
 pnpm dev
@@ -32,6 +33,8 @@ The development site runs at [localhost:4321](http://localhost:4321/).
 - Prefer short sections, direct language, and examples readers can run.
 - Use relative links for repository files and root-relative links for docs
   pages.
+- External HTTP links open in a new tab by default. To keep one in the current
+  tab, write it as `<a href="https://example.com" data-same-tab>Example</a>`.
 - Update the sidebar in `astro.config.ts` when a new page should appear in the
   main navigation.
 - Never include real API keys, credentials, customer data, or other secrets.
@@ -50,6 +53,14 @@ You can enable the same check as a pre-push hook once per clone:
 git config core.hooksPath .githooks
 ```
 
+## Social preview images
+
+Every page gets a 1200×630 link-preview card, rendered at build time to
+`/og/<page>.png` and referenced from the page's `og:image` tag. The card shows
+the page's sidebar section, its `title`, and its `description` (cut off past
+about 150 characters), so write a description that reads well on its own. To
+change the card design, edit `src/og/render.ts`; to label a new top-level
+section, edit `src/og/sections.ts`.
 
 ## Submit a pull request
 
@@ -58,7 +69,8 @@ git config core.hooksPath .githooks
 3. Format the repository with `pnpm format`.
 4. Validate Python snippets when your change includes them.
 5. Build the complete site with `pnpm build`.
-6. Open a pull request that explains what changed and why.
+6. Check links with `python3 scripts/check_links.py <changed .mdx files>`.
+7. Open a pull request that explains what changed and why.
 
 Before submitting, confirm that:
 

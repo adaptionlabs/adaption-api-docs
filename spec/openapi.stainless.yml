@@ -3,7 +3,7 @@
 edition: 2026-02-23
 organization:
   name: adaption
-  docs: ""
+  docs: https://docs.adaptionlabs.ai
   contact: ""
 targets:
   python:
@@ -59,12 +59,42 @@ pagination:
         type: array
         x-stainless-pagination-property:
           purpose: items
+  - name: cursor_after
+    type: cursor
+    request:
+      after:
+        type: string
+        x-stainless-pagination-property:
+          purpose: next_cursor_param
+    response:
+      last_id:
+        type: string
+        nullable: true
+        x-stainless-pagination-property:
+          purpose: next_cursor_field
+      has_more:
+        type: boolean
+        x-stainless-pagination-property:
+          purpose: has_next_page
+      data:
+        type: array
+        x-stainless-pagination-property:
+          purpose: items
+streaming:
+  on_event:
+    - data_starts_with: "[DONE]"
+      handle: done
+    - event_type: error
+      handle: error
+    - kind: fallthrough
+      handle: yield
 environments:
   production: https://api.prod.adaptionlabs.ai
 resources:
   datasets:
     models:
       dataset: "#/components/schemas/PublicDatasetDto"
+      retrieval_index: "#/components/schemas/RetrievalIndexResponseDto"
     methods:
       create: post /api/v1/datasets
       get: get /api/v1/datasets/{dataset_id}
@@ -87,6 +117,9 @@ resources:
       # would make each call carry a field the other rejects.
       translate: post /api/v1/datasets/{dataset_id}/translate
       localize: post /api/v1/datasets/{dataset_id}/localize
+      # Generates each conversation's next user turn and returns it as a new
+      # dataset; on an adapted dataset it builds on the adapted download.
+      extend_trajectories: post /api/v1/datasets/{dataset_id}/extend-trajectories
       get_evaluation: get /api/v1/datasets/{dataset_id}/evaluation
       # Generate a dataset from scratch. A method rather than an `invent`
       # subresource on purpose: a subresource would be needed to hang
@@ -101,6 +134,13 @@ resources:
       # structure without a second occupant.
       get_export_links: get /api/v1/datasets/{dataset_id}/export-links
       get_best_launch_config: get /api/v1/datasets/{dataset_id}/finetune/best-launch-config
+      get_preprocessing_credits: get /api/v1/datasets/{dataset_id}/preprocessing-credits
+      launch_preprocessing: post /api/v1/datasets/{dataset_id}/launch-preprocessing
+      # Indexing runs in the background: `index` starts it and returns the index
+      # status, `get_retrieval_index` reads it back until `status` is `succeeded`
+      # or `failed`.
+      index: post /api/v1/datasets/{dataset_id}/retrieval-index
+      get_retrieval_index: get /api/v1/datasets/{dataset_id}/retrieval-index
     subresources:
       upload:
         methods:
@@ -113,6 +153,13 @@ resources:
         methods:
           create: post /api/v1/datasets/combine
           validate: post /api/v1/datasets/combine/validate
+      custom_evals:
+        models:
+          custom_eval: "#/components/schemas/CustomEvalResponseDto"
+        methods:
+          create: post /api/v1/datasets/{dataset_id}/custom-evals
+          list: get /api/v1/datasets/{dataset_id}/custom-evals
+          get: get /api/v1/datasets/{dataset_id}/custom-evals/{custom_eval_id}
   autoscientist:
     models:
       autoscientist_run: "#/components/schemas/PublicAutoScientistRunDto"
@@ -133,6 +180,68 @@ resources:
   training_models:
     methods:
       list: get /api/v1/training-models
+  responses:
+    models:
+      response: "#/components/schemas/ResponseObjectDto"
+      response_output_item: "#/components/schemas/ResponseOutputItemDto"
+      response_output_content: "#/components/schemas/ResponseOutputContentDto"
+      response_usage: "#/components/schemas/ResponseUsageDto"
+      response_error: "#/components/schemas/ResponseErrorDto"
+      response_incomplete_details: "#/components/schemas/ResponseIncompleteDetailsDto"
+      response_stream_event: "#/components/schemas/ResponseStreamEventDto"
+    methods:
+      create:
+        endpoint: post /api/v1/responses
+        streaming:
+          param_discriminator: stream
+          stream_event_model: responses.response_stream_event
+      retrieve: get /api/v1/responses/{response_id}
+      delete: delete /api/v1/responses/{response_id}
+    subresources:
+      input_items:
+        methods:
+          list:
+            endpoint: get /api/v1/responses/{response_id}/input_items
+            paginated: cursor_after
+  # OpenAI-compatible, so the call reads `client.chat.completions.create(...)`
+  # like the OpenAI SDK. `chat` holds no methods of its own; it exists only to
+  # give `completions` that path.
+  chat:
+    subresources:
+      completions:
+        models:
+          chat_completion: "#/components/schemas/ChatCompletionDto"
+          chat_completion_chunk: "#/components/schemas/ChatCompletionChunkDto"
+          chat_completion_message: "#/components/schemas/ChatCompletionMessageDto"
+          chat_completion_usage: "#/components/schemas/ChatCompletionUsageDto"
+          chat_completion_error: "#/components/schemas/ChatCompletionErrorDto"
+        methods:
+          create:
+            endpoint: post /api/v1/chat/completions
+            streaming:
+              param_discriminator: stream
+              stream_event_model: chat.completions.chat_completion_chunk
+  tools:
+    methods:
+      list: get /api/v1/tools
+  # A stack is called by passing its `model_id` as `model` to `responses.create`.
+  stacks:
+    models:
+      stack: "#/components/schemas/PublicStackDto"
+      stack_tool: "#/components/schemas/PublicStackToolDto"
+    methods:
+      create: post /api/v1/stacks
+      list:
+        endpoint: get /api/v1/stacks
+        paginated: cursor_after
+      get: get /api/v1/stacks/{stack_id}
+      update: patch /api/v1/stacks/{stack_id}
+      delete: delete /api/v1/stacks/{stack_id}
+  models:
+    methods:
+      list:
+        endpoint: get /api/v1/models
+        paginated: false
 settings:
   disable_mock_tests: true
   license: Apache-2.0
