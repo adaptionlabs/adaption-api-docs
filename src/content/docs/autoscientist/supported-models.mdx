@@ -112,4 +112,4 @@ Text datasets can use augmentation to reach a minimum. Multimodal datasets canno
 
 Training context is the maximum sequence length used during fine-tuning. It is shorter than the serving context. Rows longer than the training limit are truncated rather than rejected.
 
-DPO context can be shorter than SFT context. Before pinning a model for DPO, confirm that `DPO` appears in its runtime `methods` list and use the DPO context column above.
+DPO context can be shorter than SFT context. Before pinning a model for DPO, confirm that `dpo` appears in its runtime `methods` list and use the DPO context column above.
