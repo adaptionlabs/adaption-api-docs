@@ -313,6 +313,8 @@ while True:
 print(f"Generated {record.row_count} rows")
 ```
 
+Large or complex generations can run for over an hour with `progress` remaining `None` until completion. If you poll with the `client.datasets.wait_for_completion` SDK helper instead of a manual loop, pass a `timeout` larger than the default `3600` seconds (or catch `DatasetTimeout` and call it again with the same `dataset_id`)—a timeout stops waiting, not the generation job.
+
 ### Download the rows
 
 [`datasets.download`](/api/python/resources/datasets/methods/download) returns the generated rows in one of four formats:
@@ -443,3 +445,5 @@ To train on the generated dataset, pass its ID to [`autoscientist.create`](/auto
 run = client.autoscientist.create(dataset_id=dataset_id)
 print(run.id, run.status)
 ```
+
+AutoScientist enforces minimum effective dataset sizes (see [Row count](/autoscientist/supported-models#row-count) for SFT, larger models, and alignment). If you invent fewer rows than required, reach the minimum with [AutoScientist data augmentation](/autoscientist/data-augmentation), [`datasets.combine`](/adaptive-data/combine-datasets), or [`datasets.augment`](/adaptive-data/expand-data).
