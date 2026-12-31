@@ -35,7 +35,7 @@ Imports run asynchronously, so wait for them to finish before you adapt. See [Cr
 
 ## Can I use PDFs and other unstructured documents?
 
-Yes. Rows-and-columns files (CSV, JSON, JSON Lines, Parquet) are ready to map as they arrive. Documents such as PDFs, scans, Word files, slide decks, and layout-heavy spreadsheets need an extraction step first, which turns them into rows per document or per page and costs credits. The app detects documents and walks you through extraction. Through the API, you quote and launch the same step yourself.
+Yes. Rows-and-columns files (CSV, JSON, JSON Lines, Parquet) are ready to map as they arrive. Documents such as PDFs, scans, Word files, slide decks, and Excel workbooks (`.xlsx`) need an extraction step first, which turns them into rows per document or per page and costs credits. The app detects documents and walks you through extraction. Through the API, you quote and launch the same step yourself.
 
 See [Upload documents](/adaptive-data/create-a-dataset#upload-documents) for the API and [Processing unstructured documents](/runbooks/processing-unstructured-documents) for the app.
 
@@ -75,7 +75,7 @@ If the timeout passes first (one hour by default), it raises `DatasetTimeout`. T
 
 [`datasets.download`](/api/python/resources/datasets/methods/download) returns CSV (the default), JSON, JSON Lines, or Parquet. Parquet arrives as a `.tar.gz` archive of Parquet files. See [Download the adapted dataset](/adaptive-data-quickstart#download-the-adapted-dataset).
 
-Publishing to Hugging Face, Kaggle, or Google Sheets uses the account you connected in the app. Start it from the app or with `POST /api/v1/datasets/{dataset_id}/publish` (MCP: `publish_dataset`). Uploads are public unless you set `target_spec.private` to `true`. Then read the URL with [`datasets.get_export_links`](/api/python/resources/datasets/methods/get_export_links). See [Export to Hugging Face, Kaggle, or Google Sheets](/adaptive-data/invent-a-dataset#export-to-hugging-face-kaggle-or-google-sheets).
+Publishing to Hugging Face, Kaggle, or Google Sheets uses the account you connected in the app. Start it from the app, with `POST /api/v1/datasets/{dataset_id}/publish`, or with the MCP tool `publish_dataset`. On the REST endpoint, uploads are public unless you set `target_spec.private` to `true`; in MCP, `target_spec.private` is required. Then read the URL with [`datasets.get_export_links`](/api/python/resources/datasets/methods/get_export_links). See [Export to Hugging Face, Kaggle, or Google Sheets](/adaptive-data/invent-a-dataset#export-to-hugging-face-kaggle-or-google-sheets).
 
 ## What is Blueprint?
 

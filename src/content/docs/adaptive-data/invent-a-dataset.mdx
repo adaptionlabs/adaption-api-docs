@@ -361,7 +361,7 @@ Invented rows have no source data, so there are no `original_prompt` or `origina
 
 ### Export to Hugging Face, Kaggle, or Google Sheets
 
-You can also publish an invented dataset from the [Adaption app](https://adaptionlabs.ai/app). Open the dataset once its status is `succeeded`, go to the **Share** tab, and choose a destination. The API and SDK do not include these exports.
+You can also publish an invented dataset once its status is `succeeded`, using the destination account you connected in the [Adaption app](https://adaptionlabs.ai/app). In the app, open the dataset, go to the **Share** tab, and choose a destination. Through the API, call `POST /api/v1/datasets/{dataset_id}/publish` (with `target` set to `"huggingface"`, `"kaggle"`, or `"google_sheets"`, and optional `target_spec: {"private": true}`), or use the `publish_dataset` [MCP tool](/tools/mcp#dataset-tools).
 
 | Destination   | Before you export                                                                                                                 | What is created                                                                           |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -369,7 +369,7 @@ You can also publish an invented dataset from the [Adaption app](https://adaptio
 | Kaggle        | Connect your Kaggle account in [API keys settings](https://adaptionlabs.ai/app/settings?tab=api_keys).                            | A Kaggle dataset with a JSON Lines file and a README.                                     |
 | Google Sheets | Connect your Google account in [API keys settings](https://adaptionlabs.ai/app/settings?tab=api_keys).                            | A spreadsheet in a new folder in your Google Drive.                                       |
 
-Exports are public by default: visible to everyone on Hugging Face or Kaggle, and viewable by anyone with the link in Google Sheets. Private exports require a Builder or Enterprise plan.
+On the REST endpoint and in the app, exports are public by default: visible to everyone on Hugging Face or Kaggle, and viewable by anyone with the link in Google Sheets. In MCP, `target_spec.private` is required. Private exports require a Builder or Enterprise plan.
 
 After an export finishes, read its URL with [`datasets.get_export_links`](/api/python/resources/datasets/methods/get_export_links):
 
