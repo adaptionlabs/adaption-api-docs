@@ -41,7 +41,19 @@ The **Training Winrates** chart compares the base model with the adapted model o
 
 For a run created with [`warm_start`](/autoscientist/train-from-your-checkpoint), the comparison is against your checkpoint rather than the stock base model, so the win rate measures what training added on top of it. `run.warm_start` shows the repo and the exact commit the run trained from.
 
-`best_win_rate` is the best result across all iterations. A `succeeded` run may have reached `target_win_rate` early or simply completed `max_iterations`, so compare those values rather than treating success as proof that the target was reached.
+`best_win_rate` is the best reported win rate for the stage shown. After a successful run, compare it with `target_win_rate` using the `run` you retrieved above.
+
+```python
+if run.status == "succeeded":
+    if run.best_win_rate is None or run.target_win_rate is None:
+        print("Target comparison unavailable")
+    elif run.best_win_rate >= run.target_win_rate:
+        print("Target reached")
+    else:
+        print("Below target")
+```
+
+A run can finish below target even when `iterations_completed` is less than `max_iterations`. These fields alone do not explain why training stopped.
 
 ## Train and evaluation metrics
 
