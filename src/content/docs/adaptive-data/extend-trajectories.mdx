@@ -7,7 +7,7 @@ import { Callout } from "@stainless-api/docs/components";
 
 Extend your trajectories when you want multi-turn training data that tests whether a model remembers what was said earlier in a conversation. For each row's conversation, [`datasets.extend_trajectories`](/api/python/resources/datasets/methods/extend_trajectories) generates the user's next message: a single question or request that can only be answered correctly by recalling details from earlier turns, written in the conversation's language.
 
-Each request creates a **new dataset** that holds the extended trajectories and leaves the source dataset unchanged. Only the next user turn is generated; no completion is generated for it.
+Each new launch creates a **new dataset** that holds the extended trajectories and leaves the source dataset unchanged. Only the next user turn is generated; no completion is generated for it.
 
 The SDK examples assume you have [configured the Python SDK](/introduction/getting-started) and set `ADAPTION_DATASET_ID` to an [imported dataset](/adaptive-data/create-a-dataset) whose import has finished:
 
@@ -15,6 +15,7 @@ The SDK examples assume you have [configured the Python SDK](/introduction/getti
 import os
 
 from adaption import Adaption
+from adaption.types.dataset_extend_trajectories_params import ColumnMapping
 
 client = Adaption()
 dataset_id = os.environ["ADAPTION_DATASET_ID"]
@@ -43,22 +44,18 @@ A list of turns is an array of `{"role": ..., "content": ...}` objects, such as 
 {"prompt": "What's a good first houseplant?", "response": "A pothos is hard to kill..."}
 ```
 
+Run only the mapping cell for your dataset. Each mapping cell replaces the previous selection. Avoid Run All because a later cell can start a billable job.
+
 For a chat dataset:
 
 ```python
-response = client.datasets.extend_trajectories(
-    dataset_id,
-    column_mapping={"chat": "messages"},
-)
+mapping = ColumnMapping(chat="messages")
 ```
 
 For a prompt and completion dataset:
 
 ```python
-response = client.datasets.extend_trajectories(
-    dataset_id,
-    column_mapping={"prompt": "prompt", "completion": "response"},
-)
+mapping = ColumnMapping(prompt="prompt", completion="response")
 ```
 
 <Callout variant="note">
@@ -68,53 +65,53 @@ response = client.datasets.extend_trajectories(
   rather than run without them.
 </Callout>
 
+### Extend an adapted dataset
+
+If the dataset has finished an [Adaptive Data run](/api/python/resources/datasets/methods/adapt), the extension builds on the adapted data. Use only the `prompt` and `completion` mapping. For example, to extend adapted replies:
+
+```python
+mapping = ColumnMapping(prompt="prompt", completion="enhanced_completion")
+```
+
+Use your original completion column instead to extend replies as uploaded. For an adapted chat dataset, map `original_prompt` as the prompt and either `original_completion` or `enhanced_completion` as the completion.
+
 ## Extend the trajectories
 
-Set `estimate=True` to validate the mapping and price the request before it runs:
+Choose a row cap within your plan limit. Running this setup cell generates a new key. Save one key per intended launch. Keep it with the dataset ID, mapping and cap. Skip this setup cell on a retry and restore the same values. If you change the dataset, mapping or cap, use a new key and check the new estimate before launching.
+
+```python
+from uuid import uuid4
+
+max_rows = 1_000
+launch_key = str(uuid4())
+print("Save this launch key:", launch_key)
+```
+
+Optionally validate and price that mapping and cap without starting a run:
 
 ```python
 estimate = client.datasets.extend_trajectories(
     dataset_id,
-    column_mapping={"chat": "messages"},
+    column_mapping=mapping,
+    job_specification={"max_rows": max_rows},
     estimate=True,
 )
 print(f"Estimated credits: {estimate.estimated_credits_consumed}")
 print(f"Estimated minutes: {estimate.estimated_minutes}")
 ```
 
-Then start the run. Use `job_specification` to cap the number of rows processed or to make retries safe. Row counts are subject to your plan's per-launch row limit:
+Run the next cell only when ready to start the extension. Record the output dataset ID. An estimate has no output ID and running the estimate cell does not clear an earlier `response` in a notebook.
 
 ```python
-from uuid import uuid4
-
 response = client.datasets.extend_trajectories(
     dataset_id,
-    column_mapping={"chat": "messages"},
-    job_specification={
-        "max_rows": 1_000,
-        "idempotency_key": str(uuid4()),
-    },
+    column_mapping=mapping,
+    job_specification={"max_rows": max_rows, "idempotency_key": launch_key},
 )
-print(response.dataset_id, response.run_id)
+print("Output dataset:", response.dataset_id, "Run:", response.run_id)
 ```
 
-The response carries the new dataset's `dataset_id` and the `run_id` of its run; both are `None` for an estimate. Use the new `dataset_id`, not the source dataset's, for status and download:
-
-```python
-from adaption import DatasetTimeout
-
-try:
-    final = client.datasets.wait_for_completion(response.dataset_id)
-except DatasetTimeout as exc:
-    print(exc.resource_id, exc.last_status)
-    raise
-
-print(final.status, final.row_count)
-```
-
-`wait_for_completion` backs off from 2 to 30 seconds and has a one-hour default timeout. A timeout stops waiting, not the run. Call it again with the same dataset ID to resume tracking.
-
-The new dataset can have fewer rows than the source. Rows that are [skipped](#map-the-conversation) or can't be extended are left out of it.
+`row_count` on the status response can reflect the source size. Count the records in the download to see how many rows you received. The result may be smaller than `max_rows` if rows are [skipped](#map-the-conversation) or cannot be extended.
 
 <Callout variant="note">
   Credits are billed as for an [Adaptive Data
@@ -123,24 +120,6 @@ The new dataset can have fewer rows than the source. Rows that are [skipped](#ma
   `dataset_id` and `run_id` the first request created, with zero estimates,
   instead of starting and charging for a second run.
 </Callout>
-
-## Extend an adapted dataset
-
-If the dataset has finished an [Adaptive Data run](/api/python/resources/datasets/methods/adapt), the extension builds on its adapted dataset instead of the original uploaded file. `column_mapping` then names columns of the adapted dataset, so you can extend the adapted replies with `enhanced_completion`:
-
-```python
-response = client.datasets.extend_trajectories(
-    dataset_id,
-    column_mapping={
-        "prompt": "prompt",
-        "completion": "enhanced_completion",
-    },
-)
-```
-
-Map the original completion column instead, such as `response`, to extend the replies as they were uploaded.
-
-Only the `prompt` + `completion` mapping applies to an adapted dataset. Adaptation splits a chat column into `original_prompt` and `original_completion`, so map `original_prompt` as `prompt` instead of sending `chat`.
 
 ## Download the extended dataset
 
@@ -153,10 +132,86 @@ When you [download](/api/python/resources/datasets/methods/download) the new dat
 
 An extension of an adapted dataset also keeps the adapted columns, such as `enhanced_completion`, next to `extended_prompt`.
 
+Paste the output dataset ID you recorded for the intended launch. Check it against the launch record, especially after rerunning cells. The example waits for that ID and streams the JSONL to a temporary file. It compares the number of records with any processed counts returned by `wait_for_completion` and the subsequent `get_status` call. It ignores intermediate polling responses. It rejects empty files, lines Python cannot parse as JSON and rows without a nonblank string `extended_prompt`. This is a count and prompt check, not full schema validation. By default, a count mismatch discards the temporary file.
+
+To keep the first download for inspection, change the call at the bottom of the next cell to `download_extension(client, output_id, keep_for_review=True)` **before running it**. A retry fetches a fresh copy and cannot recover discarded bytes. Review mode saves a nonempty file that passes the row checks with an `unverified-` prefix and raises an error with its path, even when the counts agree or progress is absent.
+
 ```python
-client.datasets.download(response.dataset_id, file_format="jsonl").write_to_file(
-    "extended.jsonl"
-)
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import uuid4
+
+from adaption import Adaption, DatasetTimeout
+
+
+def download_extension(
+    client: Adaption, output_id: str, *, keep_for_review: bool = False
+) -> Path:
+    if not output_id or output_id.strip().lower() in {"", "none", "null"}:
+        raise ValueError("Enter the output dataset ID from a launch")
+    print(f"Waiting for output dataset {output_id}")
+    waited = client.datasets.wait_for_completion(output_id)
+    if waited.dataset_id != output_id or waited.status != "succeeded":
+        raise RuntimeError(f"Check the output ID and status for {output_id}")
+
+    latest = client.datasets.get_status(output_id)
+    if latest.dataset_id != output_id or latest.status != "succeeded":
+        raise RuntimeError(f"Check the output ID and status for {output_id}")
+    counts: set[int] = set()
+    for status in (waited, latest):
+        if status.progress is None or status.progress.processed_rows is None:
+            continue
+        count = status.progress.processed_rows
+        if type(count) is not int or count < 0:
+            raise ValueError("Invalid processed row count")
+        counts.add(count)
+
+    output = Path(f"extended-{uuid4().hex}.jsonl")
+    with TemporaryDirectory(dir=output.parent) as staging:
+        candidate = Path(staging) / output.name
+        with client.datasets.with_streaming_response.download(
+            output_id, file_format="jsonl"
+        ) as stream:
+            if stream.status_code != 200:
+                raise ValueError("Expected a full download")
+            stream.stream_to_file(str(candidate))
+        delivered = 0
+        with candidate.open(encoding="utf-8") as rows:
+            for line in rows:
+                row = json.loads(line)
+                prompt = row.get("extended_prompt") if isinstance(row, dict) else None
+                if not isinstance(prompt, str) or not prompt.strip():
+                    raise ValueError("Expected a nonempty extended_prompt")
+                delivered += 1
+        if keep_for_review or not delivered or (counts and counts != {delivered}):
+            action = "Discarded download"
+            if delivered and keep_for_review:
+                review = output.with_name(f"unverified-{output.name}")
+                candidate.replace(review)
+                action = f"Saved for review only at {review}"
+            raise ValueError(
+                f"{action} for {output_id}. Read {delivered} records, "
+                f"observed processed counts {sorted(counts)}."
+            )
+        candidate.replace(output)
+
+    print(f"Downloaded {delivered} records for {output_id} to {output}")
+    if not counts:
+        print("No processed count was available for comparison.")
+    return output
+
+
+output_id = input("Paste the output dataset ID from your launch: ").strip()
+try:
+    download_extension(client, output_id)
+except DatasetTimeout as exc:
+    print(exc.resource_id, exc.last_status)
+    raise
 ```
+
+`wait_for_completion` backs off from 2 to 30 seconds and has a one-hour default timeout. A timeout stops waiting, not the run. If validation fails, check the status and retry only the download with the same output ID. Inspect any file saved for review before using its records.
+
+Progress can be stale, and skipped rows can be legitimate. A count mismatch alone does not establish data loss. Without a processed count, a short download can pass. Even equal counts can hide a duplicate replacing another record. If your data has stable IDs and you know which records to expect, compare the IDs and their frequencies against that independent list.
 
 See the [`extend_trajectories` reference](/api/python/resources/datasets/methods/extend_trajectories) for the current request and response fields.
