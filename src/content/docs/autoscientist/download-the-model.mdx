@@ -1,9 +1,9 @@
 ---
 title: Download the model
-description: Stream the best AutoScientist checkpoint to a local archive.
+description: Stream, unpack, and prepare the best AutoScientist checkpoint for serving.
 ---
 
-AutoScientist [downloads the checkpoint](/api/python/resources/autoscientist/methods/download) from the best iteration, which is not necessarily the final iteration. The endpoint streams a compressed tar archive rather than returning a presigned URL.
+AutoScientist [downloads the checkpoint](/api/python/resources/autoscientist/methods/download) from the best iteration, which is not necessarily the final iteration. The endpoint streams a Zstandard-compressed tar archive (`.tar.zst`) rather than returning a presigned URL.
 
 For `training_method="alignment"`, the download belongs to the DPO stage, or to the SFT stage when `alignment_dpo_fraction` is `0`.
 
@@ -27,19 +27,21 @@ if not run.download_available:
     raise RuntimeError("The checkpoint is not available for download")
 
 with client.autoscientist.with_streaming_response.download(run.id) as response:
-    response.stream_to_file("best-checkpoint.tgz")
+    response.stream_to_file("best-checkpoint.tar.zst")
 ```
 
 Using the streaming response avoids loading a large model archive into memory.
 
-## Inspect the archive
+## Unpack and inspect the archive
 
-`tar` detects the archive's compression:
+Unpack a `.tar.zst` archive with `zstd` and `tar` (works across macOS and Linux):
 
 ```shell
 mkdir -p best-checkpoint
-tar xf best-checkpoint.tgz -C best-checkpoint
+zstd -dc best-checkpoint.tar.zst | tar -xf - -C best-checkpoint
 ```
+
+On GNU `tar` (Linux), `tar --zstd -xf best-checkpoint.tar.zst -C best-checkpoint` also works. Python's built-in `tarfile` module on Python 3.13 and earlier cannot open Zstandard archives directly; use `zstd` or the `zstandard` package instead.
 
 A LoRA checkpoint typically contains:
 
@@ -52,5 +54,13 @@ trainer_state.json
 ```
 
 To publish manually to Hugging Face, create an empty model repository and upload the extracted files through its web interface or tooling. Keep the archive private if the weights or tokenizer contain proprietary information.
+
+## Prepare a LoRA checkpoint for serving
+
+Check three details in the unpacked folder before pointing an inference engine at it:
+
+- **`base_model_name_or_path`:** In `adapter_config.json`, `base_model_name_or_path` can reference a training-provider path rather than the public Hugging Face model ID. Update it to the public base model ID (such as `Qwen/Qwen3.5-4B`) and pass that ID explicitly when loading the adapter.
+- **LoRA rank up to `64`:** Check `"r"` in `adapter_config.json` and raise your inference server's maximum LoRA rank if its default is lower (for example `16`).
+- **Merging adapters when runtime LoRA is unsupported:** Check `target_modules` in `adapter_config.json`. If your inference server does not support runtime LoRA on all adapted layers, load the full base model class, merge with PEFT `merge_and_unload()`, and save the base model's tokenizer and processor files alongside the merged weights.
 
 See the [`download` API reference](/api/python/resources/autoscientist/methods/download) for the current response.

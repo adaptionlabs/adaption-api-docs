@@ -129,7 +129,7 @@ if not run.download_available:
     raise RuntimeError("The checkpoint is not available for download")
 
 with client.autoscientist.with_streaming_response.download(run.id) as response:
-    response.stream_to_file("best-checkpoint.tgz")
+    response.stream_to_file("best-checkpoint.tar.zst")
 ```
 
 See [Download the model](/autoscientist/download-the-model) for what the archive holds and how to serve it.
