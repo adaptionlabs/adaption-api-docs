@@ -100,7 +100,7 @@ while True:
 
 [Augmentation](/autoscientist/data-augmentation) is optional but strongly recommended. Many of our models require a minimum dataset size to guarantee reasonable performance. See [supported models](/autoscientist/supported-models) for specific requirements.
 
-This example targets at least 20,000 domain rows, then adds enough general-purpose rows for them to make up 40% of the augmented dataset.
+This example targets at least 20,000 domain rows, then adds enough general-purpose rows for them to make up 40% of the augmented dataset. `augmentation_general_rows` accepts at most 50,000, so the example caps the count there; for a dataset of more than 75,000 rows, general rows then make up less than 40%.
 
 <Callout variant="note">
   **Why add general-purpose rows?** Fine-tuning on domain-specific data alone
@@ -124,6 +124,7 @@ general_rows_to_add = math.ceil(
     * total_domain_rows
     / (1 - target_general_ratio)
 )
+general_rows_to_add = min(general_rows_to_add, 50_000)  # API maximum
 
 print(f"Domain rows to add: {domain_rows_to_add}")
 print(f"General rows to add: {general_rows_to_add}")
