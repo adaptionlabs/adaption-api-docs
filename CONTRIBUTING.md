@@ -47,6 +47,14 @@ uv run --no-project --with adaption --with mypy \
   python3 scripts/check_snippets.py
 ```
 
+If you change the snippet checker, also run its regression tests. They type-check
+small examples without making API requests:
+
+```sh
+uv run --no-project --with adaption --with mypy \
+  python3 scripts/test_check_snippets.py
+```
+
 You can enable the same check as a pre-push hook once per clone:
 
 ```sh
