@@ -67,6 +67,7 @@ client = Adaption()
 [Raw dataset creation](/autoscientist/run-on-non-adapted-data) is appropriate only when a local file already contains prompt and completion columns. This example uses `training_data.csv` with `instruction` and `response` columns:
 
 ```python
+run = training_plan = status = dataset_id = dataset = None
 dataset = client.datasets.upload_file(
     "training_data.csv",
     processing_mode="raw",
@@ -79,28 +80,35 @@ dataset_id = dataset.dataset_id
 print(dataset_id)
 ```
 
-The upload is processed asynchronously after it is completed. Poll the [dataset status](/api/python/resources/datasets/methods/get_status) until the row count is available before using the dataset:
+Poll the [dataset status](/api/python/resources/datasets/methods/get_status) until raw processing succeeds. A row count can appear before processing finishes. The example starts new polls for up to ten minutes. If it times out, check the same dataset again before continuing.
 
 ```python
 import time
 
-while True:
+training_plan = status = None
+if not dataset_id:
+    raise RuntimeError("Check the upload before polling")
+deadline = time.monotonic() + 600
+while time.monotonic() < deadline:
     status = client.datasets.get_status(dataset_id)
     if status.status == "failed":
         err = status.error_data
         msg = (err and err.message) or "unknown error"
         raise RuntimeError(f"Ingestion failed: {msg}")
-    if status.row_count is not None:
-        print(f"Imported {status.row_count} rows")
+    if status.status == "succeeded":
         break
+    if status.status == "awaiting_input":
+        raise RuntimeError("Check the raw import configuration")
     time.sleep(5)
+else:
+    raise TimeoutError(f"Check the status of {dataset_id} before continuing")
 ```
 
 ## Augment the dataset with additional rows
 
 [Augmentation](/autoscientist/data-augmentation) is optional but strongly recommended. Many of our models require a minimum dataset size to guarantee reasonable performance. See [supported models](/autoscientist/supported-models) for specific requirements.
 
-This example targets at least 20,000 domain rows, then adds enough general-purpose rows for them to make up 40% of the augmented dataset. `augmentation_general_rows` accepts at most 50,000, so the example caps the count there; for a dataset of more than 75,000 rows, general rows then make up less than 40%.
+First bring the domain count to at least 20,000. For general rows to make up 40% of the planned total, request two general rows per three domain rows, rounding up. The API caps `augmentation_general_rows` at 50,000. Above 75,000 domain rows, that cap puts the general share below 40%.
 
 <Callout variant="note">
   **Why add general-purpose rows?** Fine-tuning on domain-specific data alone
@@ -111,39 +119,48 @@ This example targets at least 20,000 domain rows, then adds enough general-purpo
 </Callout>
 
 ```python
-import math
+training_plan = None
+if not status or status.dataset_id != dataset_id or status.status != "succeeded":
+    raise RuntimeError("Wait for this raw dataset to finish processing")
+row_count = status.row_count
+if type(row_count) is not int or row_count <= 0:
+    raise RuntimeError("Check the imported row count before continuing")
 
-dataset = client.datasets.get(dataset_id=dataset_id)
+domain_rows_to_add = max(0, 20_000 - row_count)
+total_domain_rows = row_count + domain_rows_to_add
 
-domain_rows_to_add = max(0, 20_000 - (dataset.row_count or 0))
-total_domain_rows = (dataset.row_count or 0) + domain_rows_to_add
+# At 40% general, we need two general rows per three domain rows.
+# Round up using integers, then apply the API maximum.
+general_rows_to_add = min((2 * total_domain_rows + 2) // 3, 50_000)
 
-target_general_ratio = 0.4
-general_rows_to_add = math.ceil(
-    target_general_ratio
-    * total_domain_rows
-    / (1 - target_general_ratio)
-)
-general_rows_to_add = min(general_rows_to_add, 50_000)  # API maximum
-
+training_plan = (dataset_id, domain_rows_to_add, general_rows_to_add)
 print(f"Domain rows to add: {domain_rows_to_add}")
 print(f"General rows to add: {general_rows_to_add}")
 ```
 
 ## Run AutoScientist
 
-Create an [AutoScientist run](/api/python/resources/autoscientist/methods/create) from the prepared dataset:
+Create an [AutoScientist run](/api/python/resources/autoscientist/methods/create) from the prepared dataset. This can spend training credits. Run the cell once and save the printed run ID. If the request fails, check run history before submitting again. Rebuilding the plan and rerunning this cell can start another run.
 
 ```python
-run = client.autoscientist.create(
-    dataset_id=dataset_id,
-    augmentation_domain_rows=domain_rows_to_add,
-    augmentation_general_rows=general_rows_to_add,
-)
+import httpx
+
+run = None
+if not training_plan or training_plan[0] != dataset_id:
+    raise RuntimeError("Check the dataset and augmentation plan before training")
+_, domain, general = training_plan
+training_plan = None
+with httpx.Client(follow_redirects=False) as transport:
+    launch = client.with_options(max_retries=0, http_client=transport)
+    run = launch.autoscientist.create(
+        dataset_id=dataset_id,
+        augmentation_domain_rows=domain,
+        augmentation_general_rows=general,
+    )
 print(run.id, run.status)  # "pending"
 ```
 
-To specify a model for your run, pass the `model` parameter to `client.autoscientist.create()`. If omitted, AutoScientist automatically selects the best model for your dataset. For comprehensive details on context limits, training types (LoRA vs. Full), and multimodal capabilities, see the [Supported models](/autoscientist/supported-models) documentation.
+To specify a model for your run, pass the `model` parameter to `launch.autoscientist.create()`. If omitted, AutoScientist automatically selects the best model for your dataset. For comprehensive details on context limits, training types (LoRA vs. Full), and multimodal capabilities, see the [Supported models](/autoscientist/supported-models) documentation.
 
 ## Wait for the run to complete
 
